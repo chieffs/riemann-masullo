@@ -7211,6 +7211,187 @@ theorem sLocalPWOrbital_bases {S₀ : Finset V} (hST : S ⊆ T) (_hT : T = S ∪
     obtain ⟨x, hx⟩ := ((Rₚ₀(p, χ)).comap W.subtype).mkQ_surjective (A.symm (e n))
     exact ⟨x, hx, (hA x).symm.trans ((congrArg A hx).trans (A.apply_symm_apply _))⟩
 
+/-- Paper: Theorems 7.3.1.6 and 7.3.3.4(1)–(2), pp. 345, 360–361, for the Fourier jets
+(7.3.3.8) alone. The bounded interpolation of `sLocalPWOrbital_bases_bounded_interpolation`
+when the functionals are the Fourier jets, on every stage, saturated or not. Fourier synthesis
+on the primary fibre realizes every rapidly decreasing sequence of jets, so no Laurent
+coefficient of the correcting factor enters, and the proof does not use
+`sLocalPWOrbital_bases_bounded_interpolation_laurent_growth`. -/
+private theorem sLocalPWOrbital_bases_bounded_interpolation_fourierJet (hST : S ⊆ T)
+    (_hPic : PicTrivial) (p : Vℚ) (_hp : (sLocalPrimaryPlaces (F := F) T p).Nonempty)
+    (χ : PontryaginDual J₁(T)) (L : Iₚ(p, χ) → StrongDual ℂ (Θ(T, χ)))
+    (_hL : L = sLocalOrbitalFourierJet)
+    (σ : ℕ ≃ Iₚ(p, χ)) (b : ℕ → ℂ)
+    (_hb : b ∈ range (fun x : Θ(T, χ) ↦ fun i ↦ L (σ i) x) ∨ ∃ n, b = Pi.single n 1) :
+    ∃ K : Set (Θ(T, χ)), Bornology.IsVonNBounded ℂ ((Rₚ(p, χ)).mkQ '' K) ∧ ∀ k : ℕ,
+      (fun i ↦ if i < k then b i else 0) ∈ closure ((fun x : Θ(T, χ) ↦ fun i ↦ L (σ i) x) '' K) := by
+  classical
+  obtain ⟨τ, hτ⟩ := sIdeleQuotientNorm_exists_section F T
+  let I := Iₚ(p, χ)
+  let rank (j : I) := j.val.2
+  let w (j : I) := 1 + ‖(existsUnique_complexPower (j.val.1.comp τ)).exists.choose‖
+  have hw (j : I) : 0 ≤ w j := by dsimp [w]; positivity
+  let jet (j : I) : Θ(T, χ) →ₗ[ℂ] ℂ :=
+    ((rank j).factorial : ℂ)⁻¹ • (sLocalOrbitalFourierJet j).toLinearMap
+  have jet_apply (j : I) (x : Θ(T, χ)) :
+      jet j x = sLocalOrbitalFourierJet j x / ((rank j).factorial : ℂ) := by
+    exact (div_eq_inv_mul ..).symm
+  let rapid (a : I → ℂ) := ∀ N : ℕ, ∃ B : ℝ, ∀ j, ‖a j‖ * w j ^ N ≤ B
+  have hjet (a : I → ℂ) : (∃ x, ∀ j, jet j x = a j) ↔ rapid a := by
+    simp only [jet_apply]
+    refine ⟨fun ⟨x, hx⟩ N ↦ ?_, sLocalPWOrbital_bases_bounded_interpolation_fourier_synthesis p χ τ hτ a⟩
+    simpa only [← hx] using sLocalPWOrbital_bases_bounded_interpolation_decay p χ τ hτ x N
+  -- The Fourier jets are rescaled by factorials only; no polar change of coordinates occurs.
+  have hrange : ∃ scale : I → ℂ, (∀ j, scale j ≠ 0) ∧ ∀ a : I → ℂ,
+      (∃ x : Θ(T, χ), ∀ j, L j x / scale j = a j) ↔ rapid a := by
+    subst _hL
+    exact ⟨fun j ↦ ((rank j).factorial : ℂ), fun j ↦ Nat.cast_ne_zero.mpr (rank j).factorial_ne_zero,
+      fun a ↦ by simpa only [← jet_apply] using hjet a⟩
+  obtain ⟨s, hs, hfit⟩ := hrange
+  let v (j : I) := b (σ.symm j) / s j
+  have hv : rapid v := by
+    rcases _hb with ⟨x, rfl⟩ | ⟨n, rfl⟩
+    · exact (hfit v).mp ⟨x, fun j ↦ by simp [v]⟩
+    · intro N
+      refine ⟨‖(1 : ℂ) / s (σ n)‖ * w (σ n) ^ N, fun j ↦ ?_⟩
+      by_cases hj : j = σ n
+      · subst j
+        simp [v]
+      · have hne : σ.symm j ≠ n := fun he ↦ hj (σ.symm_apply_eq.mp he)
+        rw [show v j = 0 by simp [v, Pi.single_apply, hne], norm_zero, zero_mul]
+        exact mul_nonneg (norm_nonneg _) (pow_nonneg (hw _) _)
+  have hPicT : Subsingleton (CommRing.Pic ((T : Set V).integer F)) :=
+    (picard_localization_exact F S T hST).choose_spec.2.2.1.subsingleton
+  have hker (n : ℕ) : Rₚ(p, χ) ≤ (L (σ n)).ker := by
+    subst _hL
+    exact sLocalOrbitalFourierJet_range_le_ker p χ _
+  let D (n : ℕ) : (Θ(T, χ) ⧸ Rₚ(p, χ)) →L[ℂ] ℂ := (Rₚ(p, χ)).liftQL (L (σ n)) (hker n)
+  have hQ := isFrechetTVS_quotient (sLocalHomogeneousThetaSpace_frechet χ) (Rₚ(p, χ))
+    (sLocalHomogeneousThetaPrincipalValue_isClosedEmbedding (sLocalPrimaryPlaces_subset T p) χ).isClosed_range
+  apply sLocalPWOrbital_bases_bounded_interpolation_masks (Q := (Θ(T, χ) ⧸ Rₚ(p, χ))) hQ
+    (Rₚ(p, χ)).mkQ (Rₚ(p, χ)).mkQ_surjective D _ b
+  · intro a
+    obtain ⟨x, hx⟩ := (hfit (fun j ↦ v j * a (σ.symm j))).mpr (by
+      intro N
+      obtain ⟨B, hB⟩ := hv N
+      refine ⟨B * ‖a‖, fun j ↦ ?_⟩
+      rw [norm_mul, mul_right_comm]
+      exact mul_le_mul (hB j) (a.norm_coe_le_norm _) (norm_nonneg _)
+        ((mul_nonneg (norm_nonneg _) (pow_nonneg (hw j) _)).trans (hB j)))
+    refine ⟨(Rₚ(p, χ)).mkQ x, fun n ↦ ?_⟩
+    have he := hx (σ n)
+    simp only [v, σ.symm_apply_apply] at he
+    change L (σ n) x = _
+    field_simp [hs] at he
+    simpa [mul_comm, mul_assoc, mul_left_comm] using he
+  · intro x y h
+    obtain ⟨z, hz⟩ := (Rₚ(p, χ)).mkQ_surjective (x - y)
+    apply sub_eq_zero.mp
+    rw [← hz]
+    apply (Submodule.Quotient.mk_eq_zero _).mpr
+    apply sLocalPWOrbital_bases_kernel p _hp hPicT χ L (Or.inr _hL) z
+    intro j
+    obtain ⟨n, rfl⟩ := σ.surjective j
+    change D n ((Rₚ(p, χ)).mkQ z) = 0
+    rw [hz, map_sub]
+    exact sub_eq_zero.mpr (congrFun h n)
+
+/-- Paper: Theorem 7.3.3.4(1)–(2), pp. 360–361, for the Fourier jets (7.3.3.8).
+The conclusion of `sLocalPWOrbital_bases` for the family of Fourier jets: for sufficiently
+large absolute or invariant levels, with the same enumeration as the ambient system, the
+restricted Fourier functionals are an unconditional dual basis and their biorthogonal lifts
+are an absolute quotient basis.
+Deviation: As in `sLocalPWOrbital_bases`, with the Fourier jets (7.3.3.8) in place of the
+choice between them and the principal parts (7.3.3.7).
+Unlike `sLocalPWOrbital_bases`, this does not rest on the open statement
+`sLocalPWOrbital_bases_bounded_interpolation_laurent_other_prime_shift_minima` (#7336). The
+shifted lower bound enters only through the Laurent coefficients of the correcting factor at
+repeated poles, which only the principal parts see. -/
+theorem sLocalPWOrbital_bases_fourierJet {S₀ : Finset V} (hST : S ⊆ T) (_hT : T = S ∪ S₀)
+    (_hdis : Disjoint S S₀) (_hsat : IsSaturatedPlaceSet (F := F) S₀) (_hPic : PicTrivial)
+    (p : Vℚ) (_hp : (sLocalPrimaryPlaces (F := F) T p).Nonempty)
+    (_hp₀ : sLocalPrimaryPlaces (F := F) T p ⊆ S₀)
+    (ω : PontryaginDual C₁) (hu : NormOneCharacterUnramifiedOutside ω S)
+    (χ : PontryaginDual J₁(T)) (_hχ : χ = descend(hST, ω, hu)) (_hω : ω ≠ 1) :
+    ∃ B : ℝ, 0 < B ∧ ∀ X Y : ℝ, B ≤ X → B ≤ Y → X ^ count(S) ≤ Y →
+      ∀ (W : Submodule ℂ (Θ(T, χ))), (W = absPW(hST, X, χ) ∨ W = invPW(hST, Y, χ)) →
+      ∀ (L : Iₚ(p, χ) → StrongDual ℂ (Θ(T, χ))),
+        L = sLocalOrbitalFourierJet (F := F) (S := T) →
+        ∀ (σ : ℕ ≃ Iₚ(p, χ)),
+          ∃ (d : ℕ → StrongDual ℂ (Qₚ(p, χ))) (e : ℕ → Qₚ(p, χ))
+            (dW : ℕ → StrongDual ℂ (SLocalPWOrbitalQuotient χ p W))
+            (eW : ℕ → SLocalPWOrbitalQuotient χ p W)
+            (ev : ℕ → StrongDual ℂ (StrongDual ℂ (SLocalPWOrbitalQuotient χ p W))),
+            (∀ n x, d n ((Rₚ(p, χ)).mkQ x) = L (σ n) x) ∧ IsSchauderBasis e d ∧
+            (∀ n (x : W), dW n (((Rₚ₀(p, χ)).comap W.subtype).mkQ x) = L (σ n) x.val) ∧
+            (∀ n, ∃ x : W, ((Rₚ₀(p, χ)).comap W.subtype).mkQ x = eW n ∧
+              (Rₚ(p, χ)).mkQ x.val = e n) ∧
+            (∀ n ℓ, ev n ℓ = ℓ (eW n)) ∧
+            IsSchauderBasis dW ev ∧ SchauderBasis.IsUnconditional dW ev ∧
+            IsSchauderBasis eW dW ∧ SchauderBasis.IsAbsolute eW dW := by
+  obtain ⟨B, hB, hlevel⟩ := sLocalPWOrbital_eventually_equiv hST _hT _hdis _hsat _hPic
+    p _hp _hp₀ ω hu χ _hχ _hω
+  refine ⟨B, hB, ?_⟩
+  intro X Y hX hY hXY W hW L hL σ
+  obtain ⟨A, hA⟩ := hlevel X Y hX hY hXY W hW
+  have hPicT : Subsingleton (CommRing.Pic ((T : Set V).integer F)) := by
+    obtain ⟨_, _, _, hsurj, _⟩ := picard_localization_exact F S T hST
+    exact hsurj.subsingleton
+  have hF : IsFrechetTVS (Qₚ(p, χ)) := isFrechetTVS_quotient (sLocalHomogeneousThetaSpace_frechet χ)
+    (Rₚ(p, χ)) (sLocalHomogeneousThetaPrincipalValue_isClosedEmbedding
+      (sLocalPrimaryPlaces_subset (F := F) T p) χ).isClosed_range
+  let : TopologicalSpace.MetrizableSpace (Qₚ(p, χ)) := hF.choose_spec.2.1
+  have : T2Space (Θ(T, χ) ⧸ Rₚ(p, χ)) := (inferInstance : T2Space (Qₚ(p, χ)))
+  have hN : IsNuclearTVS.{0} (Qₚ(p, χ)) :=
+    isNuclearTVS_quotient (sLocalHomogeneousThetaSpace_nuclear χ) (Rₚ(p, χ))
+  have ambient : ∃ (d : ℕ → StrongDual ℂ (Qₚ(p, χ))) (e : ℕ → Qₚ(p, χ)),
+      (∀ n x, d n ((Rₚ(p, χ)).mkQ x) = L (σ n) x) ∧ IsSchauderBasis e d := by
+    have hker (n : ℕ) : Rₚ(p, χ) ≤ (L (σ n)).ker := by
+      subst hL
+      exact sLocalOrbitalFourierJet_range_le_ker p χ _
+    let d (n : ℕ) : StrongDual ℂ (Qₚ(p, χ)) := (Rₚ(p, χ)).liftQL (L (σ n)) (hker n)
+    have hd (n : ℕ) (x : Θ(T, χ)) : d n ((Rₚ(p, χ)).mkQ x) = L (σ n) x := rfl
+    have hsep : Injective (fun x : Qₚ(p, χ) ↦ fun n ↦ d n x) := by
+      intro x y heq
+      obtain ⟨z, hz⟩ := (Rₚ(p, χ)).mkQ_surjective (x - y)
+      apply sub_eq_zero.mp
+      rw [← hz]
+      apply (Submodule.Quotient.mk_eq_zero _).mpr
+      apply sLocalPWOrbital_bases_kernel p _hp hPicT χ L (Or.inr hL) z
+      intro j
+      obtain ⟨n, rfl⟩ := σ.surjective j
+      rw [← hd, hz, map_sub]
+      exact sub_eq_zero.mpr (congrFun heq n)
+    let : PolynormableSpace ℂ (Qₚ(p, χ)) := hF.choose_spec.1
+    let : UniformSpace (Qₚ(p, χ)) := IsTopologicalAddGroup.rightUniformSpace _
+    let : IsUniformAddGroup (Qₚ(p, χ)) := isUniformAddGroup_of_addCommGroup
+    let : CompleteSpace (Qₚ(p, χ)) := hF.choose_spec.2.2
+    obtain ⟨e, he⟩ := sLocalPWOrbital_bases_reconstruct d hsep (by
+      intro b hb
+      have hb' : b ∈ range (fun z : Θ(T, χ) ↦ fun i ↦ L (σ i) z) ∨ ∃ n, b = Pi.single n 1 := by
+        apply hb.imp _ id
+        rintro ⟨x, rfl⟩
+        obtain ⟨z, rfl⟩ := (Rₚ(p, χ)).mkQ_surjective x
+        exact ⟨z, rfl⟩
+      obtain ⟨K, hK, hfit⟩ := sLocalPWOrbital_bases_bounded_interpolation_fourierJet hST _hPic p
+        _hp χ L hL σ b hb'
+      have hc := isCompact_closure_of_isNuclearTVS _ hN hK
+      have hcont : Continuous (fun x : Qₚ(p, χ) ↦ fun n ↦ d n x) :=
+        continuous_pi (fun n ↦ (d n).continuous)
+      refine ⟨_, hc, fun k ↦ closure_minimal ?_ (hc.image hcont).isClosed (hfit k)⟩
+      rintro _ ⟨y, hy, rfl⟩
+      exact ⟨_, subset_closure ⟨y, hy, rfl⟩, rfl⟩)
+    exact ⟨d, e, hd, he⟩
+  obtain ⟨d, e, hd, he⟩ := ambient
+  refine ⟨d, e, fun n ↦ (d n).comp A.toContinuousLinearMap, fun n ↦ A.symm (e n),
+    fun n ↦ ContinuousLinearMap.applyₗ ℂ (RingHom.id ℂ) (A.symm (e n)), hd, he, ?_, ?_,
+    fun _ _ ↦ rfl, sLocalPWOrbital_bases_transfer A hF hN e d he⟩
+  · intro n x
+    exact (congrArg (d n) (hA x)).trans (hd n x.val)
+  · intro n
+    obtain ⟨x, hx⟩ := ((Rₚ₀(p, χ)).comap W.subtype).mkQ_surjective (A.symm (e n))
+    exact ⟨x, hx, (hA x).symm.trans ((congrArg A hx).trans (A.apply_symm_apply _))⟩
+
 /-- Vanishing of the selected Fourier jets cancels the corresponding polar coefficients
 by the local functional equation, also on a stage which is unsaturated away from the prime. -/
 private theorem sLocalPWOrbital_biorthogonal_growth_primary_coeff_zero
