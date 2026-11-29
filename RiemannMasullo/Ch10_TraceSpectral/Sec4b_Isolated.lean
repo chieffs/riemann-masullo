@@ -6,6 +6,7 @@ public import RiemannMasullo.ForMathlib.Analysis.Fourier.BesselHatEnergy
 import RiemannMasullo.Ch10_TraceSpectral.Sec1
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineTwo
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMid
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineThree
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
@@ -1546,13 +1547,13 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_holder_spacing (hline 
   exact spectralStripGeometricKernel_blocks_bddAbove_line_holder_of a hα hs φ ha χ eχ e x f hχ he
     horder hb hline (by linarith) hbdd hK hβ0 hhol
 
-/-- The data of the near-constancy and spacing bounds at width zero and order `2 < s < 3`, in
+/-- The data of the near-constancy and spacing bounds at width zero and order `1 < s ≤ 3`, in
 terms of jets. Every strip zero `w` keeps exactly one jet, `jet(w, 0)`, by the boundary cutoff
 `⌈(s - 1)/2⌉ = 1`. If the finite block sums are bounded by `B` in trace norm, the row of the jet
 of `z` is at most `B`, with the eigenvalue `mellinAt(z)` written as `lineMellin`. If `z' ≠ z` is a
 zero of the same type and every other zero of that type is at distance at least `δ` from `z`, the
 two jets have distinct ordinates and every other jet of that type is at distance at least `δ`. -/
-private theorem spectralStripGeometricKernel_line_mid_jets (hline : α = 0) (hs3 : s < 3) {B : ℝ}
+private theorem spectralStripGeometricKernel_line_mid_jets (hline : α = 0) (hs3 : s ≤ 3) {B : ℝ}
     (hB : ∀ K : Finset zeros(F, χ, a, α), traceNorm (∑ z ∈ K, geometricBlock(z)) ≤ B) {δ : ℝ}
     (z z' : zeros(F, χ, a, α)) (hsame : z'.val.1 = z.val.1) (hne : z' ≠ z)
     (hiso : ∀ w : zeros(F, χ, a, α), w.val.1 = z.val.1 → w ≠ z → w ≠ z' →
@@ -1642,7 +1643,7 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_mid_flat (hline : α =
     lineMid_flat_core a hα hI hs₀ hline hs2 hs3 φ χ hχ x f hb hδ
   refine ⟨C, A₁, a₀, ha₀, fun B hB z z' hsame hne hclose hiso ↦ ?_⟩
   obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
-    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline hs3
+    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline hs3.le
       hB z z' hsame hne hiso
   exact hC B jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
 
@@ -1677,8 +1678,97 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_mid_spacing (hline : �
   obtain ⟨C, hC⟩ := lineMid_spacing_core a hα hI hs₀ hline hs2 hs3 φ χ hχ x f hb hδ B
   refine ⟨C, fun z z' hsame hne hclose hiso ↦ ?_⟩
   obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
-    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline hs3
+    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline hs3.le
       (fun K ↦ hB ⟨K, rfl⟩) z z' hsame hne hiso
+  exact hC jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order `s = 3`, the open
+statement `spectralStripGeometricKernel_blocks_bddAbove` forces the Mellin transform of the test
+to be nearly constant next to every close pair of zeros of one angular type, with constants
+that do not depend on the configuration of the other zeros. There are `C`, `A₁ ≥ 1` and
+`a₀ ∈ (0, 1)`, chosen before the bound `B` and the zeros (in the proof they depend on `δ` only),
+with the following property. Let `B` bound the trace norms of the finite block sums. Let `z` and
+`z' ≠ z` be zeros of the same angular type `ω` at ordinates `γ` and `γ'` with `|γ' - γ| ≤ δ/4`,
+and let every other zero of that type be at distance at least `δ` from `γ`. Let
+`M(u) = ∫ φ · twist(χ ω)(u i)` and `η = |γ' - γ|`. Then
+`|M(t) - M(γ)| ≤ C B η log η⁻¹ / (|t - γ| log |t - γ|⁻¹)` for every `t` on the side of `γ` away
+from `γ'` with `A₁ η ≤ |t - γ| ≤ a₀`, and
+`|M(t) - M(γ)| ≤ C B η log η⁻¹ / (|t - γ'| log |t - γ'|⁻¹)` for every `t` on the side of `γ'`
+away from `γ` with `A₁ η ≤ |t - γ'| ≤ a₀`. The zeros need not be simple. No such bound is
+known.
+Deviation: This is a consequence of the case `α = 0`, `s = 3` of the open statement, which
+keeps its `sorry`; the hypothesis `hB` is that statement's conclusion with an explicit bound.
+The exponent `s - 2` of `spectralStripGeometricKernel_blocks_bddAbove_line_mid_flat` becomes
+`1` at `s = 3`, with a logarithm on each side.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472) and does not
+state this bound. It is derived from the rank-one block of `z` by `lineThree_flat_core`, as at
+`2 < s < 3`: the lift `u = S_a x_z` has minimal norm among the vectors with the coordinates of
+`x_z`, and the cut-off Bessel dipole is one of them. At `s = 3` the Bessel kernel is
+`2|x| K₁(|x|)`, with `k(0) - k(r) ≤ C₂ r² (1 + log |r|⁻¹)` and
+`k(a) - k(a + h) ≥ c₁ h a log a⁻¹`, so the transform `F(t) = ⟨R_t, u⟩` grows like
+`|t - γ| log |t - γ|⁻¹ / (η log η⁻¹)` outside the pair, while `|(M(t) - M(γ)) F(t)| ≤ B` by the
+row bound. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_three_flat (hline : α = 0)
+    (hthree : s = 3) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C A₁ a₀ : ℝ, 1 ≤ A₁ ∧ 0 < a₀ ∧ a₀ < 1 ∧ ∀ B : ℝ,
+      (∀ K : Finset zeros(F, χ, a, α), traceNorm (∑ z ∈ K, geometricBlock(z)) ≤ B) →
+      ∀ z z' : zeros(F, χ, a, α), z'.val.1 = z.val.1 → z' ≠ z →
+        |z'.val.2.2 - z.val.2.2| ≤ δ / 4 →
+        (∀ w : zeros(F, χ, a, α), w.val.1 = z.val.1 → w ≠ z → w ≠ z' →
+          δ ≤ |w.val.2.2 - z.val.2.2|) →
+        (∀ t : ℝ, (t - z.val.2.2) * (z'.val.2.2 - z.val.2.2) ≤ 0 →
+          A₁ * |z'.val.2.2 - z.val.2.2| ≤ |t - z.val.2.2| → |t - z.val.2.2| ≤ a₀ →
+          ‖lineMellin (χ z.val.1) φ t - lineMellin (χ z.val.1) φ z.val.2.2‖ ≤
+            C * B * (|z'.val.2.2 - z.val.2.2| * Real.log |z'.val.2.2 - z.val.2.2|⁻¹ /
+              (|t - z.val.2.2| * Real.log |t - z.val.2.2|⁻¹))) ∧
+        (∀ t : ℝ, 0 ≤ (t - z'.val.2.2) * (z'.val.2.2 - z.val.2.2) →
+          A₁ * |z'.val.2.2 - z.val.2.2| ≤ |t - z'.val.2.2| → |t - z'.val.2.2| ≤ a₀ →
+          ‖lineMellin (χ z.val.1) φ t - lineMellin (χ z.val.1) φ z.val.2.2‖ ≤
+            C * B * (|z'.val.2.2 - z.val.2.2| * Real.log |z'.val.2.2 - z.val.2.2|⁻¹ /
+              (|t - z'.val.2.2| * Real.log |t - z'.val.2.2|⁻¹))) := by
+  obtain ⟨C, A₁, a₀, -, hA₁, ha₀, ha₀1, hC⟩ :=
+    lineThree_flat_core a hα hI hs₀ hline hthree φ χ hχ x f hb hδ
+  refine ⟨C, A₁, a₀, hA₁, ha₀, ha₀1, fun B hB z z' hsame hne hclose hiso ↦ ?_⟩
+  obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
+    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline
+      hthree.le hB z z' hsame hne hiso
+  exact hC B jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order `s = 3`, the open
+statement `spectralStripGeometricKernel_blocks_bddAbove` implies a bound on how close two zeros
+of one angular type can be, when the other zeros of that type keep a fixed distance `δ`. There
+is `C` with the following property. Let `z` and `z' ≠ z` be zeros of the same angular type `ω`
+at ordinates `γ` and `γ'` with `|γ' - γ| ≤ δ/4`, and let every other zero of that type be at
+distance at least `δ` from `γ`. Then the derivative at `γ` of `M(u) = ∫ φ · twist(χ ω)(u i)`
+satisfies `|M'(γ)| ≤ C |γ' - γ|^{1/3}`. Here `C` depends on `δ`, the bound `B` of the trace
+norms in `hbdd` and the test, but not on the configuration of the other zeros, and the zeros
+need not be simple. No such bound is known.
+Deviation: This is a consequence of the case `α = 0`, `s = 3` of the open statement, which
+keeps its `sorry`; the hypothesis `hbdd` is that statement's conclusion. The exponent is the
+value `(s - 2)/s = 1/3` of `spectralStripGeometricKernel_blocks_bddAbove_line_mid_spacing` at
+`s = 3`, with no logarithm.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472) and does not
+state this bound. It follows from `spectralStripGeometricKernel_blocks_bddAbove_line_three_flat`
+at `|t - γ| = |γ' - γ|^{1/3}`, where the logarithms cancel and the bound is `3 C B |γ' - γ|^{2/3}`,
+and the Taylor bound from the Lipschitz constant of `M'` (`lineThree_spacing_core`). -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_three_spacing (hline : α = 0)
+    (hthree : s = 3)
+    (hbdd : BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+      traceNorm (∑ z ∈ K, geometricBlock(z))))
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C : ℝ, ∀ z z' : zeros(F, χ, a, α), z'.val.1 = z.val.1 → z' ≠ z →
+      |z'.val.2.2 - z.val.2.2| ≤ δ / 4 →
+      (∀ w : zeros(F, χ, a, α), w.val.1 = z.val.1 → w ≠ z → w ≠ z' →
+        δ ≤ |w.val.2.2 - z.val.2.2|) →
+      ‖deriv (fun u : ℝ ↦ ∫ g : IdeleClassGroup (𝓞 F) F, φ.val g *
+          ideleClassNormTwist (χ z.val.1) ((u : ℂ) * Complex.I) g ∂ideleClassTamagawaMeasure F)
+          z.val.2.2‖ ≤ C * |z'.val.2.2 - z.val.2.2| ^ ((1 : ℝ) / 3) := by
+  obtain ⟨B, hB⟩ := hbdd
+  obtain ⟨C, hC⟩ := lineThree_spacing_core a hα hI hs₀ hline hthree φ χ hχ x f hb hδ B
+  refine ⟨C, fun z z' hsame hne hclose hiso ↦ ?_⟩
+  obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
+    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline
+      hthree.le (fun K ↦ hB ⟨K, rfl⟩) z z' hsame hne hiso
   exact hC jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
 
 end RiemannMasullo.Isolated
