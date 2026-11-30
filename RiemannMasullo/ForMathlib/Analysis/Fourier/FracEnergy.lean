@@ -105,7 +105,7 @@ private theorem measurable_ofReal_jumpKernel_sub (δ : ℝ) :
 /-! ## The weighted Plancherel identity -/
 
 /-- `U_{ψ^(k)}(τ) = (iτ)^k U_ψ(τ)` for `k ≤ m`, by `angularInvFourier_deriv`. -/
-private theorem angularInvFourier_iteratedDeriv {m : ℕ} {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m ψ)
+theorem angularInvFourier_iteratedDeriv {m : ℕ} {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m ψ)
     (hi : ∀ k ≤ m, Integrable (iteratedDeriv k ψ)) :
     ∀ k ≤ m, ∀ τ : ℝ, angularInvFourier (iteratedDeriv k ψ) τ =
       ((τ : ℂ) * Complex.I) ^ k * angularInvFourier ψ τ := by

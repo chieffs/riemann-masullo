@@ -86,7 +86,7 @@ private theorem lineFrac_energy_add_le {ψ φ : ℝ → ℂ} (hψ : ContDiff ℝ
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (admissible profiles at order `2(m + δ)`, #7406). Sums of
 admissible profiles are admissible.
 Reconstruction: The paper does not use this class; see `FracAdmissible`. -/
-private theorem lineFrac_admissible_add {ψ φ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ)
+theorem lineFrac_admissible_add {ψ φ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ)
     (hφ : FracAdmissible m δ φ) : FracAdmissible m δ (fun x ↦ ψ x + φ x) := by
   obtain ⟨c1, i1, l1, e1⟩ := hψ
   obtain ⟨c2, i2, l2, e2⟩ := hφ
@@ -113,7 +113,7 @@ private theorem lineFrac_energy_const_mul (a : ℂ) {ψ : ℝ → ℂ} (hψ : Co
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (admissible profiles at order `2(m + δ)`, #7406). Constant
 multiples of admissible profiles are admissible.
 Reconstruction: The paper does not use this class; see `FracAdmissible`. -/
-private theorem lineFrac_admissible_const_mul (a : ℂ) {ψ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ) :
+theorem lineFrac_admissible_const_mul (a : ℂ) {ψ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ) :
     FracAdmissible m δ (fun x ↦ a * ψ x) := by
   obtain ⟨c1, i1, l1, e1⟩ := hψ
   refine ⟨contDiff_const.mul c1, fun k hk ↦ ?_, fun k hk ↦ ?_, ?_⟩
@@ -127,7 +127,7 @@ private theorem lineFrac_admissible_const_mul (a : ℂ) {ψ : ℝ → ℂ} (hψ 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (admissible profiles at order `2(m + δ)`, #7406). The zero
 profile is admissible.
 Reconstruction: The paper does not use this class; see `FracAdmissible`. -/
-private theorem lineFrac_admissible_zero : FracAdmissible m δ (fun _ : ℝ ↦ (0 : ℂ)) := by
+theorem lineFrac_admissible_zero : FracAdmissible m δ (fun _ : ℝ ↦ (0 : ℂ)) := by
   have hz (k : ℕ) : iteratedDeriv k (fun _ : ℝ ↦ (0 : ℂ)) = fun _ ↦ 0 := by
     funext x
     rw [iteratedDeriv_const]
@@ -144,7 +144,7 @@ private theorem lineFrac_admissible_zero : FracAdmissible m δ (fun _ : ℝ ↦ 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (admissible profiles at order `2(m + δ)`, #7406). Finite
 sums of admissible profiles are admissible.
 Reconstruction: The paper does not use this class; see `FracAdmissible`. -/
-private theorem lineFrac_admissible_finsetSum {ι : Type*} (T : Finset ι) {f : ι → ℝ → ℂ}
+theorem lineFrac_admissible_finsetSum {ι : Type*} (T : Finset ι) {f : ι → ℝ → ℂ}
     (hf : ∀ t ∈ T, FracAdmissible m δ (f t)) :
     FracAdmissible m δ (fun x ↦ ∑ t ∈ T, f t x) := by
   classical
@@ -158,7 +158,7 @@ private theorem lineFrac_admissible_finsetSum {ι : Type*} (T : Finset ι) {f : 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (admissible profiles at order `2(m + δ)`, #7406).
 Differences of admissible profiles are admissible.
 Reconstruction: The paper does not use this class; see `FracAdmissible`. -/
-private theorem lineFrac_admissible_sub {ψ φ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ)
+theorem lineFrac_admissible_sub {ψ φ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ)
     (hφ : FracAdmissible m δ φ) : FracAdmissible m δ (fun x ↦ ψ x - φ x) := by
   have h := lineFrac_admissible_add hψ (lineFrac_admissible_const_mul (-1) hφ)
   have e : (fun x ↦ ψ x + -1 * φ x) = fun x ↦ ψ x - φ x := funext fun x ↦ by ring
@@ -219,7 +219,7 @@ private theorem lineFrac_energy_eq_tail_zero {ψ : ℝ → ℂ} (hψ : ContDiff 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the tails of the hole-filling argument, #7406). A tail is
 at most the energy.
 Reconstruction: The paper does not use it. -/
-private theorem lineFrac_tail_le_energy {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m ψ) (γ R : ℝ) :
+theorem lineFrac_tail_le_energy {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m ψ) (γ R : ℝ) :
     fracTail m δ ψ γ R ≤ fracEnergy m δ ψ := by
   rw [fracEnergy_eq_lintegral_fracDensity hψ]
   exact setLIntegral_le_lintegral _ _
@@ -227,7 +227,7 @@ private theorem lineFrac_tail_le_energy {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the shells of the hole-filling argument, #7406). A shell
 is at most the energy.
 Reconstruction: The paper does not use it. -/
-private theorem lineFrac_shell_le_energy {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m ψ) (γ : ℝ) (n : ℕ) :
+theorem lineFrac_shell_le_energy {ψ : ℝ → ℂ} (hψ : ContDiff ℝ m ψ) (γ : ℝ) (n : ℕ) :
     fracShell m δ ψ γ n ≤ fracEnergy m δ ψ := by
   rw [fracEnergy_eq_lintegral_fracDensity hψ]
   exact setLIntegral_le_lintegral _ _
@@ -236,7 +236,7 @@ private theorem lineFrac_shell_le_energy {ψ : ℝ → ℂ} (hψ : ContDiff ℝ 
 admissible profile the shell energies are a summable real sequence whose sum is the energy and
 whose tails are the tails of the profile.
 Reconstruction: The paper does not use it; the input of `tail_iterate_nonlocal`. -/
-private theorem lineFrac_shell_toReal_facts {ψ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ) (γ : ℝ) :
+theorem lineFrac_shell_toReal_facts {ψ : ℝ → ℂ} (hψ : FracAdmissible m δ ψ) (γ : ℝ) :
     Summable (fun n : ℕ ↦ (fracShell m δ ψ γ n).toReal) ∧
     (∀ k : ℕ, ∑' n : ℕ, (fracShell m δ ψ γ (n + k)).toReal = (fracTail m δ ψ γ k).toReal) ∧
     ∑' n : ℕ, (fracShell m δ ψ γ n).toReal = (fracEnergy m δ ψ).toReal := by
@@ -257,7 +257,7 @@ weight `min(B (1 + |t - γ|)^{2N}, B')` against the energy density, cut into the
 `∑_{k < K} B (k + 2)^{2N} T(k) + B' T(K)`, with `T` the tails.
 Reconstruction: The paper does not use it; `lineFour_weighted_le_tails` for the non-local energy
 density. -/
-private theorem lineFrac_lintegral_min_weight_le_tails (ψ : ℝ → ℂ) (γ B B' : ℝ) (N K : ℕ) :
+theorem lineFrac_lintegral_min_weight_le_tails (ψ : ℝ → ℂ) (γ B B' : ℝ) (N K : ℕ) :
     ∫⁻ t, ENNReal.ofReal (min (B * (1 + |t - γ|) ^ (2 * N)) B') * fracDensity m δ ψ t ≤
       ∑ k ∈ Finset.range K, ENNReal.ofReal (B * ((k : ℝ) + 2) ^ (2 * N)) * fracTail m δ ψ γ k +
         ENNReal.ofReal B' * fracTail m δ ψ γ K := by
@@ -560,7 +560,7 @@ private theorem angularInvFourier_add_apply {ψ φ : ℝ → ℂ} (hψ : Integra
   ring
 
 /-- The angular inverse transform commutes with constant multiples. -/
-private theorem angularInvFourier_const_mul_apply (a : ℂ) (ψ : ℝ → ℂ) (τ : ℝ) :
+theorem angularInvFourier_const_mul_apply (a : ℂ) (ψ : ℝ → ℂ) (τ : ℝ) :
     angularInvFourier (fun ξ ↦ a * ψ ξ) τ = a * angularInvFourier ψ τ := by
   simp only [angularInvFourier]
   simp_rw [mul_assoc a]
@@ -606,8 +606,9 @@ theorem lineSob_profile_sub {s : ℝ} {η : PontryaginDual C𝔽} {v w : W(s)} {
   have e2 : (fun ξ ↦ ψ ξ + -1 * φ ξ) = fun ξ ↦ ψ ξ - φ ξ := funext fun ξ ↦ by ring
   rwa [e1, e2] at h
 
-/-- Profiles only depend on the function. -/
-private theorem lineSob_profile_congr {s : ℝ} {η : PontryaginDual C𝔽} {v : W(s)} {ψ φ : ℝ → ℂ}
+/-- Profiles only depend on the function: a vector with profile `ψ` has every profile that agrees
+with `ψ` pointwise. -/
+theorem lineSob_profile_congr {s : ℝ} {η : PontryaginDual C𝔽} {v : W(s)} {ψ φ : ℝ → ℂ}
     (h : ∀ ξ, ψ ξ = φ ξ) (hv : LineSobHasProfile s η v ψ) : LineSobHasProfile s η v φ := by
   have : ψ = φ := funext h
   rwa [← this]
@@ -1142,7 +1143,7 @@ local notation "W(" s ")" => CompactIntervalSobolev μ𝔽 (logIdeleClassNorm F)
 
 /-- Convolution by the test of a vector `conj η · (U ∘ L)` of `W(s)`, minus a multiple of it, is
 `conj η` times the output profile (`lineFour_output_ae`, private, at every order `s`). -/
-private theorem lineSob_output_ae {s : ℝ} (hI : (-0 : ℝ) ≤ 0) (hs : (0 : ℝ) ≤ s)
+theorem lineSob_output_ae {s : ℝ} (hI : (-0 : ℝ) ≤ 0) (hs : (0 : ℝ) ≤ s)
     (φ : BruhatCompactSupport C𝔽) (η : PontryaginDual C𝔽) (Mz : ℂ) (v : W(s)) (U : ℝ → ℂ)
     (hv : (v : C𝔽 → ℂ) =ᵐ[μ𝔽] fun y ↦ star (η y : ℂ) * U (L y)) :
     ((hardySobolevTestAction μ𝔽 (continuousIdeleClassNorm F) (-0) 0 s hI hs φ v - Mz • v : W(s)) :

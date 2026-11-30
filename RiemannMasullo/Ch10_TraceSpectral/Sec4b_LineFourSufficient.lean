@@ -1481,7 +1481,7 @@ private theorem lineFour_contDiff_two_of_hasDerivAt {g g₁ g₂ : ℝ → ℂ}
 
 /-- The Cauchy estimate on circles of radius one: decay of an entire function on the strip
 `|Re w| ≤ W + 1` gives the same decay, up to `2^N`, for its derivative on `|Re w| ≤ W`. -/
-private theorem lineFour_cauchy_strip {f : ℂ → ℂ} (hf : Differentiable ℂ f) {κ K W : ℝ} {N : ℕ}
+theorem lineFour_cauchy_strip {f : ℂ → ℂ} (hf : Differentiable ℂ f) {κ K W : ℝ} {N : ℕ}
     (hκ : 0 ≤ κ) (hK : ∀ w : ℂ, |w.re| ≤ W + 1 → (1 + ‖w‖ + κ) ^ N * ‖f w‖ ≤ K) (w : ℂ)
     (hw : |w.re| ≤ W) : (1 + ‖w‖ + κ) ^ N * ‖deriv f w‖ ≤ 2 ^ N * K := by
   have hpos : 0 < 1 + ‖w‖ + κ := by positivity
@@ -1741,13 +1741,15 @@ theorem lineFourStep_contDiff : ContDiff ℝ 2 lineFourStep :=
   Complex.ofRealCLM.contDiff.comp ((Real.smoothTransition.contDiff (n := 2)).comp
     (contDiff_const.sub (contDiff_const.mul contDiff_id)))
 
-private theorem lineFourStep_eventually_one {y : ℝ} (hy : y < 0) :
+/-- The step `lineFourStep` is identically one near every `y < 0`. -/
+theorem lineFourStep_eventually_one {y : ℝ} (hy : y < 0) :
     lineFourStep =ᶠ[𝓝 y] fun _ ↦ 1 := by
   filter_upwards [Iio_mem_nhds hy] with z hz
   rw [lineFourStep, Real.smoothTransition.one_of_one_le (by rw [mem_Iio] at hz; linarith)]
   simp
 
-private theorem lineFourStep_eventually_zero {y : ℝ} (hy : 1 / 4 < y) :
+/-- The step `lineFourStep` is identically zero near every `y > 1/4`. -/
+theorem lineFourStep_eventually_zero {y : ℝ} (hy : 1 / 4 < y) :
     lineFourStep =ᶠ[𝓝 y] fun _ ↦ 0 := by
   filter_upwards [Ioi_mem_nhds hy] with z hz
   rw [lineFourStep, Real.smoothTransition.zero_of_nonpos (by rw [mem_Ioi] at hz; linarith)]
