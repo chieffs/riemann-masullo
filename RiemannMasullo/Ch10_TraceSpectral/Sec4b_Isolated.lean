@@ -10,6 +10,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMid
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineThree
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMidUniform
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineRelSep
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourSufficient
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
@@ -808,42 +809,6 @@ local notation "geometricBlock(" z ")" =>
   (∑ m : Fin (jetCount(z)),
     (⟨((f jet(z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (Aφ (Sₐ(x jet(z, m))))),
       smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
-
-omit ha hχ he horder hb in
-private theorem spectralStripGeometricKernel_traceNorm_sum_le {W ι : Type*}
-    [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-    (S : Finset ι) (A : ι → nuclearEndomorphisms W) :
-    traceNorm (∑ i ∈ S, A i) ≤ ∑ i ∈ S, traceNorm (A i) := by
-  let : Norm (nuclearEndomorphisms W) := ⟨traceNorm⟩
-  have hc := traceNorm_normedSpaceCore (H := W)
-  have hzero : traceNorm (0 : nuclearEndomorphisms W) = 0 := (hc.norm_eq_zero_iff 0).mpr rfl
-  exact S.le_sum_of_subadditive traceNorm hzero.le hc.toCore.norm_triangle A
-
-omit ha hχ he horder hb in
-private theorem spectralStripGeometricKernel_bddAbove_of_rankOne_rows
-    {W Z : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-    (N : Z → ℕ) (u : (z : Z) → Fin (N z) → StrongDual ℂ W)
-    (v : (z : Z) → Fin (N z) → W)
-    (hrows : Summable (fun z ↦ ∑ m : Fin (N z), ‖u z m‖ * ‖v z m‖)) :
-    BddAbove (range fun K : Finset Z ↦ traceNorm (∑ z ∈ K, ∑ m : Fin (N z),
-      (⟨(u z m).smulRight (v z m), smulRight_mem_nuclearEndomorphisms _ _⟩ :
-        nuclearEndomorphisms W))) := by
-  classical
-  let T (z : Z) (m : Fin (N z)) : nuclearEndomorphisms W :=
-    ⟨(u z m).smulRight (v z m), smulRight_mem_nuclearEndomorphisms _ _⟩
-  let c (z : Z) : ℝ := ∑ m : Fin (N z), ‖u z m‖ * ‖v z m‖
-  let R (z : Z) : nuclearEndomorphisms W := ∑ m : Fin (N z), T z m
-  have hc₀ (z : Z) : 0 ≤ c z := Finset.sum_nonneg fun _ _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)
-  have hR (z : Z) : traceNorm (R z) ≤ c z :=
-    (spectralStripGeometricKernel_traceNorm_sum_le Finset.univ (T z)).trans_eq
-      (Finset.sum_congr rfl fun m _ ↦ traceNorm_smulRight (u z m) (v z m))
-  refine ⟨∑' z, c z, ?_⟩
-  rintro _ ⟨K, rfl⟩
-  change traceNorm (∑ z ∈ K, R z) ≤ ∑' z, c z
-  calc
-    traceNorm (∑ z ∈ K, R z) ≤ ∑ z ∈ K, traceNorm (R z) := spectralStripGeometricKernel_traceNorm_sum_le K R
-    _ ≤ ∑ z ∈ K, c z := Finset.sum_le_sum fun z _ ↦ hR z
-    _ ≤ ∑' z, c z := hrows.sum_le_tsum K fun z _ ↦ hc₀ z
 
 /-- Reconstruction of Theorem 10.4.3.5(2), p. 472. Summability of the scalar costs of the actual projected rank-one rows controls every
 finite selection of strip zeros in trace norm. -/
@@ -1892,5 +1857,47 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep (hline : 
       c ≤ |γ' - γ| * (1 + |γ|) ^ N :=
   spectralStripGeometricKernel_blocks_bddAbove_line_typeSep a hα hs ha χ eχ e x f hχ he horder hb
     hline (by rw [hfour]; norm_num) hbdd ω
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order four, for a basepoint
+choice `χ` trivial on the image of a norm section `τ`, the open statement
+`spectralStripGeometricKernel_blocks_bddAbove` for every test lies between two statements about
+the zeros on the line `Re = a`:
+* polynomial separation of the zeros, the named open statement S₁ (`LinePolySep a χ`), implies
+  it for every test (`lineFour_blocks_bddAbove_of_linePolySep`, which holds for every
+  Markushevich basis realizing the strip jets);
+* it implies, for every test, that the zeros of each angular type `ω` are polynomially separated
+  from its simple zeros: `|γ' - γ| ≥ c (1 + |γ|)^(-N)` when `a + iγ` is a simple zero and
+  `a + iγ'` another zero of the type (`spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep`).
+For an equivalence the second conclusion would have to give S₁, and two steps are missing.
+Chunk D of the scope note on #7406, the bound at pairs of zeros that are both multiple (at
+`s = 4` each keeps two jets), is not proved: the Rolle argument behind the second conclusion
+needs a simple member. The multi-type step, from constants for each angular type to one bound
+`c (1 + |γ| + heckeArchSize (χ ω))^(-N)` over all the types a test sees, is proved only for a
+test that sees finitely many types (`spectralStripGeometricKernel_blocks_bddAbove_line_polySep_of_finite`);
+for infinitely many types it needs a test that sees all the failing types at once, and that such
+a series is a test is not in Lean (`Sec4b_LineSeparation`).
+Deviation: Both parts concern the open statement, which keeps its `sorry`: the first proves its
+conclusion from `LinePolySep a χ`, and the second takes its conclusion for every test as the
+hypothesis.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472). The first part
+is `lineFour_blocks_bddAbove_of_linePolySep` (`Sec4b_LineFourSufficient`), the second
+`spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_between (hline : α = 0)
+    (hfour : s = 4) (τ : ℝ≥0ˣ →ₜ* IdeleClassGroup (𝓞 F) F)
+    (hτ : Function.RightInverse τ (ideleClassNorm F)) (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) :
+    (LinePolySep a χ → ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+        traceNorm (∑ z ∈ K, geometricBlockOf(ψ, z)))) ∧
+    ((∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+        traceNorm (∑ z ∈ K, geometricBlockOf(ψ, z)))) →
+      ∀ ω : PontryaginDual (ideleClassNorm F).ker, ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ γ γ' : ℝ, γ' ≠ γ →
+        meromorphicOrderAt (continuedCompletedHeckeL (χ ω)) ((a : ℂ) + (γ : ℂ) * Complex.I) = 1 →
+        0 < meromorphicOrderAt (continuedCompletedHeckeL (χ ω)) ((a : ℂ) + (γ' : ℂ) * Complex.I) →
+        c ≤ |γ' - γ| * (1 + |γ|) ^ N) :=
+  ⟨fun hsep ψ ↦ lineFour_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
+      hfour hsep,
+    fun hbdd ω ↦ spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep a hα hs ha χ eχ e x
+      f hχ he horder hb hline hfour hbdd ω⟩
 
 end RiemannMasullo.Isolated

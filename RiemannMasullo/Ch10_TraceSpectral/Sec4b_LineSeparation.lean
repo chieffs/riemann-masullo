@@ -479,9 +479,13 @@ theorem heckeArchSize_nonneg (ψ : PontryaginDual C𝔽) : 0 ≤ heckeArchSize �
   split_ifs <;> positivity
 
 open Classical in
-/-- The archimedean size of a character trivial on the image of a norm section is at most
-`2 (number of infinite places) (1 + κ ψ)`. -/
-private theorem heckeArchSize_le_spectralLevel {κ : PontryaginDual C𝔽 → ℝ} (ψ : PontryaginDual C𝔽)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the size in which the spacing of the zeros is measured).
+The archimedean size of a character is at most `2 (number of infinite places) (1 + κ ψ)` when
+its archimedean parameters are at most `1 + κ ψ`, as the size `κ` of `exists_spectralLevel`
+guarantees for a character trivial on the image of a norm section.
+Reconstruction: The paper does not state this; each place contributes at most `2 (1 + κ ψ)` to
+`heckeArchSize`. -/
+theorem heckeArchSize_le_spectralLevel {κ : PontryaginDual C𝔽 → ℝ} (ψ : PontryaginDual C𝔽)
     (hpar : ∀ w : InfinitePlace F, if hw : w.IsReal then
         ‖(realHeckeCharacter_parameters ψ w hw).exists.choose.1‖ ≤ 1 + κ ψ
       else

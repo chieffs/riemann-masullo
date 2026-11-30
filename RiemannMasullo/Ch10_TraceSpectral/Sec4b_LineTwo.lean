@@ -319,10 +319,14 @@ theorem lineTwo_twist_line (ψ : PontryaginDual C𝔽) (u : ℝ) (g : C𝔽) :
   push_cast
   ring
 
-/-- Orthogonality of the angular components (a re-proof of the private
-`spectralStripConvolution_summable_clusterTraceNorms_of_scalarKernels_orthogonal` of
-`Sec3_Clusters`, for two characters that differ at one norm-one class). -/
-private theorem lineTwo_integral_orthogonal {η θ : PontryaginDual C𝔽} (k : (ideleClassNorm F).ker)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the estimates of the geometric component).
+Orthogonality of the angular components: if the characters `η` and `θ` differ at a norm-one
+class `k`, then `∫ conj η · (H ∘ L) · θ = 0` for every function `H` on the log line (a re-proof
+of the private `spectralStripConvolution_summable_clusterTraceNorms_of_scalarKernels_orthogonal`
+of `Sec3_Clusters`, for two characters that differ at one norm-one class).
+Reconstruction: The paper does not state this; translation by `k` leaves the integral and the
+log norm unchanged and multiplies the integrand by `conj η(k) θ(k) ≠ 1`. -/
+theorem lineTwo_integral_orthogonal {η θ : PontryaginDual C𝔽} (k : (ideleClassNorm F).ker)
     (hk : (η k.val : ℂ) ≠ (θ k.val : ℂ)) (H : ℝ → ℂ) :
     ∫ y, star (η y : ℂ) * H (L y) * (θ y : ℂ) ∂μ𝔽 = 0 := by
   let Fn (y : C𝔽) : ℂ := star (η y : ℂ) * H (L y) * (θ y : ℂ)
@@ -832,11 +836,14 @@ attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
 
 section WindowSum
 
-/-- A nonnegative family on a set `Z` that is cut into windows by a type `key z` and an integer
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for summing the rows of the geometric component).
+A nonnegative family on a set `Z` that is cut into windows by a type `key z` and an integer
 part `⌊ht z⌋` is summable when the windows of the types in `S` hold at most `B (1 + h ω + |k|)`
 elements, the terms decay like `(1 + h ω + |ht z|) ^ -(d + 4)`, the terms of the other types
-vanish, and the types of `S` with `h ω ≤ T` number at most `C (T + 1) ^ d`. -/
-private theorem lineTwo_summable_of_windowCount {Z Ω : Type*} (key : Z → Ω) (ht : Z → ℝ)
+vanish, and the types of `S` with `h ω ≤ T` number at most `C (T + 1) ^ d`.
+Reconstruction: The paper does not state this; each window sums to `O((1 + h ω + |k|)^{-(d + 3)})`,
+and these are summable over the types and the integers (`summable_prod_int_of_encard_le_of_norm_le`). -/
+theorem lineTwo_summable_of_windowCount {Z Ω : Type*} (key : Z → Ω) (ht : Z → ℝ)
     (f : Z → ℝ) (hf : 0 ≤ f) (S : Set Ω) (h : Ω → ℝ) (hh : ∀ ω ∈ S, 0 ≤ h ω) (C d : ℕ)
     (hcount : ∀ T : ℕ, {ω ∈ S | h ω ≤ (T : ℝ)}.encard ≤ ((C * (T + 1) ^ d : ℕ) : ℕ∞))
     (B D : ℝ) (hD : 0 ≤ D)
