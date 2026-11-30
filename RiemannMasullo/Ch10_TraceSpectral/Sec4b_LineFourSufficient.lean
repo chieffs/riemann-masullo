@@ -465,8 +465,13 @@ theorem lineFour_spectralZeroJet_eq (η : PontryaginDual C𝔽) (t : ℝ) (m : �
   rw [← lineTwo_jet_eq]
   simp [spectralZeroJet]
 
-/-- Pairing a profile vector `conj η · (U ∘ L)` with the jet of order `m` of `η` at `t`. -/
-private theorem lineFour_jet_pairing (η : PontryaginDual C𝔽) (t : ℝ) (m : ℕ) (v : C𝔽 → ℂ)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the jets on the line, at every order). Pairing a profile
+vector `conj η · (U ∘ L)` with the jet of order `m` of `η` at `t` gives
+`c ∫ U τ e^{itτ} τ^m dτ`, with `c = lineTwoScalar F`. The vector is any function on the idele
+class group, so this holds in the Sobolev space of every order.
+Reconstruction: The paper does not state this; it is the change of variables along the log norm
+(`lineTwo_integral_comp_log`). -/
+theorem lineFour_jet_pairing (η : PontryaginDual C𝔽) (t : ℝ) (m : ℕ) (v : C𝔽 → ℂ)
     (U : ℝ → ℂ) (hU : Measurable U) (hv : v =ᵐ[μ𝔽] fun y ↦ star (η y : ℂ) * U (L y)) :
     ∫ y, v y * spectralZeroJet η 0 t m y ∂μ𝔽 =
       (lineTwoScalar F : ℂ) * ∫ τ, U τ * Complex.exp (↑(t * τ) * Complex.I) * (τ : ℂ) ^ m := by
@@ -665,8 +670,9 @@ theorem lineFour_jetIndex_data {a : ℝ}
   rw [hc] at h
   omega
 
-/-- The isometric lift of a class is no longer than any representative. -/
-private theorem lineFour_lift_norm_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+/-- The isometric lift of a class is no longer than any representative (a tool for the bump
+competitors of #7406). -/
+theorem lineFour_lift_norm_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (N : Submodule ℂ E) [N.HasOrthogonalProjection] (x : E ⧸ N) (v : E) (hv : N.mkQ v = x) :
     ‖(N.quotientEquivOrthogonal x).val‖ ≤ ‖v‖ := by
   rw [Submodule.norm_coe, LinearIsometryEquiv.norm_map, ← hv]
@@ -697,10 +703,13 @@ private theorem lineFour_coord (a : ℝ) (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ
   · obtain ⟨k, hk⟩ := lineMid_exists_ne χ hχ hω
     exact lineFour_profile_jet_other hv k (Ne.symm hk) _ _
 
-/-- The smooth bump of the competitor: one on `[-1/4, 1/4]`, supported in `(-1/2, 1/2)`. -/
-private def lineFourBump : ContDiffBump (0 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
+/-- The smooth bump of the competitor: one on `[-1/4, 1/4]`, supported in `(-1/2, 1/2)` (the
+bump of chunk B1 of #7406, at every order). -/
+def lineFourBump : ContDiffBump (0 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
 
-private theorem lineFourBump_facts :
+/-- The bump `lineFourBump`, as a complex function, is `C²`, vanishes off `[-1/2, 1/2]`, is one
+at the origin and has derivative zero there. -/
+theorem lineFourBump_facts :
     ContDiff ℝ 2 (fun x : ℝ ↦ ((lineFourBump x : ℝ) : ℂ)) ∧
     (∀ x : ℝ, 1 / 2 < |x| → ((lineFourBump x : ℝ) : ℂ) = 0) ∧
     ((lineFourBump 0 : ℝ) : ℂ) = 1 ∧ deriv (fun x : ℝ ↦ ((lineFourBump x : ℝ) : ℂ)) 0 = 0 := by
@@ -1160,8 +1169,9 @@ def LineFourLocalized (η : PontryaginDual C𝔽) (u : W₄) (γ θ : ℝ) : Pro
     LineFourHasProfile η v ψ ∧ ‖v - u‖ ≤ ε ∧
     ∀ k ≤ K, lineFourTail ψ γ k ≤ θ ^ k * lineFourEnergy ψ + ε
 
-/-- The series `∑ (k + 2)^p θ^k` converges for `0 < θ < 1`. -/
-private theorem lineFour_summable_shell {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (p : ℕ) :
+/-- The series `∑ (k + 2)^p θ^k` converges for `0 < θ < 1` (the shell sums of the row bounds of
+#7406). -/
+theorem lineFour_summable_shell {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (p : ℕ) :
     Summable (fun k : ℕ ↦ ((k : ℝ) + 2) ^ p * θ ^ k) := by
   have h := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) p
     (r := θ) (by rw [Real.norm_of_nonneg hθ0.le]; exact hθ1)
@@ -1381,8 +1391,8 @@ theorem lineFour_output_profile (hI : (-0 : ℝ) ≤ 0) (hs : (0 : ℝ) ≤ 4)
   rw [hy, hO]
 
 /-- The projection onto the theta subspace is at most the distance to any vector of its
-orthogonal complement. -/
-private theorem lineFour_starProjection_le {E : Type*} [NormedAddCommGroup E]
+orthogonal complement (a tool for the row bounds of #7406). -/
+theorem lineFour_starProjection_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] (N : Submodule ℂ E) [N.HasOrthogonalProjection] (w y : E)
     (hy : y ∈ Nᗮ) : ‖N.starProjection w‖ ≤ ‖w - y‖ := by
   have h0 : N.starProjection y = 0 := (Submodule.starProjection_apply_eq_zero_iff N).mpr hy
@@ -1498,11 +1508,14 @@ private theorem lineFour_cauchy_strip {f : ℂ → ℂ} (hf : Differentiable ℂ
   rw [div_one, le_div_iff₀ (pow_pos hpos N)] at this
   linarith
 
-/-- The Mellin multiplier `m = M - M(γ)` on the line, `M = lineMellin η φ`: it is `C²`, its first
-two derivatives are bounded, and if the Mellin transform decays like `K₀ (1 + |w| + κ)^{-N}` on
-the strip `|Re w| ≤ 2`, then `|m|² + |m'|² + |m''|² ≤ 6 (4^N K₀)² (1 + |γ| + κ)^{-2N}
-(1 + |ξ - γ|)^{2N}`. -/
-private theorem lineFour_mellin_multiplier (η : PontryaginDual C𝔽) (φ : BruhatCompactSupport C𝔽)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Mellin multiplier of the row bounds of #7406). The
+Mellin multiplier `m = M - M(γ)` on the line, `M = lineMellin η φ`: it is `C²`, its first two
+derivatives are bounded, and if the Mellin transform decays like `K₀ (1 + |w| + κ)^{-N}` on the
+strip `|Re w| ≤ 2`, then `|m|² + |m'|² + |m''|² ≤ 6 (4^N K₀)² (1 + |γ| + κ)^{-2N}
+(1 + |ξ - γ|)^{2N}`. The bound does not depend on the Sobolev order.
+Reconstruction: The paper does not state this; the Cauchy estimates on circles of radius one
+and Peetre's inequality. -/
+theorem lineFour_mellin_multiplier (η : PontryaginDual C𝔽) (φ : BruhatCompactSupport C𝔽)
     (γ : ℝ) {κ K₀ : ℝ} {N : ℕ} (hκ : 0 ≤ κ)
     (hK : ∀ w : ℂ, |w.re| ≤ 2 →
       (1 + ‖w‖ + κ) ^ N * ‖∫ g : C𝔽, φ.val g * ideleClassNormTwist η w g ∂μ𝔽‖ ≤ K₀) :
@@ -1720,10 +1733,11 @@ end Row
 section HoleFilling
 
 /-- The one-sided smooth step `y ↦ smoothTransition (1 - 4y)`, as a complex function: one for
-`y ≤ 0`, zero for `y ≥ 1/4`. -/
-private def lineFourStep (y : ℝ) : ℂ := ((Real.smoothTransition (1 - 4 * y) : ℝ) : ℂ)
+`y ≤ 0`, zero for `y ≥ 1/4` (the step of the cut-offs of #7406). -/
+def lineFourStep (y : ℝ) : ℂ := ((Real.smoothTransition (1 - 4 * y) : ℝ) : ℂ)
 
-private theorem lineFourStep_contDiff : ContDiff ℝ 2 lineFourStep :=
+/-- The step `lineFourStep` is `C²`. -/
+theorem lineFourStep_contDiff : ContDiff ℝ 2 lineFourStep :=
   Complex.ofRealCLM.contDiff.comp ((Real.smoothTransition.contDiff (n := 2)).comp
     (contDiff_const.sub (contDiff_const.mul contDiff_id)))
 
@@ -1739,8 +1753,8 @@ private theorem lineFourStep_eventually_zero {y : ℝ} (hy : 1 / 4 < y) :
   rw [lineFourStep, Real.smoothTransition.zero_of_nonpos (by rw [mem_Ioi] at hz; linarith)]
   simp
 
-/-- The step and its first two derivatives are bounded. -/
-private theorem lineFourStep_bound : ∃ B₀ : ℝ, 0 ≤ B₀ ∧ ∀ y, ‖lineFourStep y‖ ≤ B₀ ∧
+/-- The step `lineFourStep` and its first two derivatives are bounded. -/
+theorem lineFourStep_bound : ∃ B₀ : ℝ, 0 ≤ B₀ ∧ ∀ y, ‖lineFourStep y‖ ≤ B₀ ∧
     ‖deriv lineFourStep y‖ ≤ B₀ ∧ ‖iteratedDeriv 2 lineFourStep y‖ ≤ B₀ := by
   obtain ⟨-, c1, c2, -, -⟩ := lineFour_contDiff_two_facts lineFourStep_contDiff
   have hloc (y : ℝ) (hy : 1 < |y|) : lineFourStep =ᶠ[𝓝 y] fun _ ↦ lineFourStep y := by
