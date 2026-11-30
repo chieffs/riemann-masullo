@@ -77,9 +77,11 @@ private theorem lineSep_profile :
   rw [Real.ball_eq_Ioo] at ht
   exact (mul_pos (by linarith [ht.1]) hpos).ne'
 
-/-- The Fourier transform `v ↦ ∫ e^{ivt} g(t) dt` of a smooth compactly supported function decays
-faster than any power of `|v|`. -/
-private theorem lineSep_fourier_decay {g : ℝ → ℂ} (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The Fourier transform `v ↦ ∫ e^{ivt} g(t) dt` of a smooth compactly supported function decays
+faster than any power of `|v|`.
+Reconstruction: The paper does not state this; it is the decay of a Fourier transform. -/
+theorem lineSep_fourier_decay {g : ℝ → ℂ} (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
     (n : ℕ) : ∃ A : ℝ, ∀ v : ℝ,
       |v| ^ n * ‖∫ t : ℝ, Complex.exp (↑(v * t) * Complex.I) * g t‖ ≤ A := by
   have hint (k : ℕ) : Integrable (iteratedDeriv k g) := by
@@ -129,9 +131,11 @@ private theorem lineSep_iteratedDeriv_exp (γ : ℝ) (p : ℕ) :
     rw [(h.const_mul ((-(γ : ℂ) * Complex.I) ^ p)).deriv]
     ring
 
-/-- A series `∑ c_k e^{-i γ_k t}` whose coefficients decay faster than any power of `1 + |γ_k|`
-is a smooth function of `t`. -/
-private theorem lineSep_series_contDiff {c γ : ℕ → ℝ} (hc : ∀ k, 0 ≤ c k)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+A series `∑ c_k e^{-i γ_k t}` whose coefficients decay faster than any power of `1 + |γ_k|`
+is a smooth function of `t`.
+Reconstruction: The paper does not state this; it is term-by-term differentiation of a series. -/
+theorem lineSep_series_contDiff {c γ : ℕ → ℝ} (hc : ∀ k, 0 ≤ c k)
     (hs : ∀ p : ℕ, Summable fun k ↦ c k * (1 + |γ k|) ^ p) :
     ContDiff ℝ ∞ fun t : ℝ ↦ ∑' k, (c k : ℂ) * Complex.exp (↑(-(γ k * t)) * Complex.I) := by
   refine contDiff_tsum (v := fun p k ↦ c k * (1 + |γ k|) ^ p) (fun k ↦ ?_) (fun p _ ↦ hs p) ?_
@@ -466,8 +470,10 @@ def LineMellinSpacing (a : ℝ) (χ : PontryaginDual C₁ → PontryaginDual C�
     0 < lorder(χ, a, p) → 0 < lorder(χ, a, p') →
     ‖deriv (fun u : ℝ ↦ mellin(φ, χ p.1, (u : ℂ) * Complex.I)) p.2‖ ≤ C * |p'.2 - p.2| ^ θ
 
-/-- The archimedean size is nonnegative. -/
-private theorem heckeArchSize_nonneg (ψ : PontryaginDual C𝔽) : 0 ≤ heckeArchSize ψ := by
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the size in which the spacing of the zeros is measured).
+The archimedean size is nonnegative.
+Reconstruction: The paper does not state this; every summand of `heckeArchSize` is a modulus. -/
+theorem heckeArchSize_nonneg (ψ : PontryaginDual C𝔽) : 0 ≤ heckeArchSize ψ := by
   unfold heckeArchSize
   refine Finset.sum_nonneg fun w _ ↦ ?_
   split_ifs <;> positivity
@@ -575,9 +581,12 @@ theorem forall_lineMellinSpacing_of_linePolySep (a : ℝ)
     rw [hfun, deriv_const, norm_zero]
     exact mul_nonneg (by positivity) hhθ
 
-/-- The zeros of a completed Hecke `L`-function on the line `Re = a` at height at most `r` are
-finitely many: its divisor has finite support on a compact disc. -/
-private theorem lineSep_zeros_finite (a r : ℝ) (ψ : PontryaginDual C𝔽) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The zeros of a completed Hecke `L`-function on the line `Re = a` at height at most `r` are
+finitely many: its divisor has finite support on a compact disc.
+Reconstruction: The paper does not state this; the zeros of a meromorphic function that is not
+identically zero are discrete. -/
+theorem lineSep_zeros_finite (a r : ℝ) (ψ : PontryaginDual C𝔽) :
     {γ : ℝ | |γ| ≤ r ∧ 0 < meromorphicOrderAt (continuedCompletedHeckeL ψ)
       (((a : ℝ) : ℂ) + ((γ : ℝ) : ℂ) * Complex.I)}.Finite := by
   let U : Set ℂ := Metric.closedBall (a : ℂ) |r|

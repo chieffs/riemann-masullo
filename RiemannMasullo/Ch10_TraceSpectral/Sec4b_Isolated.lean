@@ -9,6 +9,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineTwo
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMid
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineThree
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMidUniform
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineRelSep
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
