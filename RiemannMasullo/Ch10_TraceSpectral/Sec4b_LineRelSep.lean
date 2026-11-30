@@ -33,10 +33,10 @@ statement that is open.
   `lineRelPolySep_of_blocks_bddAbove_line_mid_of_finite`): the open statement at `α = 0` and
   `2 < s < 3`, for every test and every basis, gives the same conclusions.
 
-At `s = 3` the same argument would need the near-constancy with a polynomial window `ε₀ ρ^k`
-(chunk R₃ of the scope note), which is not proved: `lineThree_flat_uniform_exp` has the window
-`ε₀ exp(-Y ρ⁻¹⁰)`, and the polynomial window needs an `H^{3/2}` bound on the cut-off Bessel
-dipole. As in `Sec4b_LineSeparation`, the form without the finiteness hypothesis needs a test
+At `s = 3` the same argument needs the near-constancy with a polynomial window `ε₀ ρ^k` (chunk
+R₃ of the scope note): `lineThree_flat_uniform_exp` has only the window `ε₀ exp(-Y ρ⁻¹⁰)`.
+`Sec4b_LineThreeRelSep` proves the polynomial window with a logarithmic cutoff and the `s = 3`
+forms of the results here. As in `Sec4b_LineSeparation`, the form without the finiteness hypothesis needs a test
 that sees infinitely many failing angular types with prescribed modulations; that such a series
 is a test is not in Lean. This file does not import `Sec4b_Isolated`.
 -/
@@ -489,8 +489,8 @@ Littlewood's theorem on gaps; with `ρ` free it is, as far as I know, open even 
 *from memory*).
 Reconstruction: The paper does not state this. It is the frozen definition of the scope note
 on #7406 at width zero, with the archimedean size `heckeArchSize` of `Sec4b_LineSeparation`. The
-note derives it for `2 < s ≤ 3`; here it is derived for `2 < s < 3`, since its step at `s = 3`
-is not proved (`lineThree_flat_uniform_exp`). -/
+note derives it for `2 < s ≤ 3`; here it is derived for `2 < s < 3`, and for `s = 3` in
+`Sec4b_LineThreeRelSep`. -/
 def LineRelPolySep (a : ℝ) (χ : PontryaginDual C₁ → PontryaginDual C𝔽) : Prop :=
   ∀ φ : BruhatCompactSupport C𝔽, ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ,
     ∀ p p' : PontryaginDual C₁ × ℝ, p'.1 = p.1 → p' ≠ p →
@@ -945,8 +945,8 @@ local notation "blocksBdd(" φ ", " χ ", " x ", " f ")" =>
 statement for every test and every basis realizing the strip jets makes every test nearly
 constant next to every isolated pair of zeros on the line, with constants uniform in the
 isolation radius: this is the hypothesis of `lineTypeRelSep_of_forall_flat`, with `θ = s - 2`.
-Deviation: The scope note on #7406 states this for `2 < s ≤ 3`. At `s = 3` it would need the
-near-constancy with a polynomial window, which is not proved (`lineThree_flat_uniform_exp`).
+Deviation: The scope note on #7406 states this for `2 < s ≤ 3`. The case `s = 3`, with
+`θ = 1/2`, is `forall_flat_of_blocks_bddAbove_line_three` of `Sec4b_LineThreeRelSep`.
 Reconstruction: The paper does not state this. For each test take the basis of
 `spectralStripMarkushevichBasis` and a bound `B` of the block sums; at width zero the zeros of
 the strip are the points `(ω, 0, γ)` with `a + iγ` a zero on the line, and
@@ -1054,9 +1054,9 @@ the scope note) when every test sees finitely many angular types: at width zero 
 order `2 < s < 3`, the open statement for every test and every basis realizing the strip jets
 implies relative polynomial separation of the zeros on the line (`LineRelPolySep`).
 Deviation: The frozen statement is for `2 < s ≤ 3`, has no hypothesis `hfin`, and has the unused
-hypotheses `0 < a` and a norm section on whose image `χ` is trivial, which are dropped. At
-`s = 3` it would need the near-constancy with a polynomial window, which is not proved
-(`lineThree_flat_uniform_exp`). Without `hfin` chunk M′ needs a test that sees infinitely many
+hypotheses `0 < a` and a norm section on whose image `χ` is trivial, which are dropped. The
+case `s = 3` is `lineRelPolySep_of_blocks_bddAbove_line_three_of_finite` of
+`Sec4b_LineThreeRelSep`. Without `hfin` chunk M′ needs a test that sees infinitely many
 angular types with prescribed modulations, which is not in Lean (see
 `lineRelPolySep_of_forall_flat_of_finite`).
 Reconstruction: The paper does not state this. It is `forall_flat_of_blocks_bddAbove_line_mid`

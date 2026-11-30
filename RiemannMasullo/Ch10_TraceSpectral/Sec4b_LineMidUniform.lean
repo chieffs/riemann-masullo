@@ -37,9 +37,10 @@ constants that do not depend on `ρ`; only the window of the near-constancy shri
   the error has the same power of `a` as the signal and loses to it only by
   `(log a⁻¹)^{-1/2}`, so the tail constant `Ce(ρ)` must be beaten by `log a⁻¹ ≳ Ce(ρ)²`. The
   `H²` bound cannot give better than `Ce(ρ) ≳ ρ^{-1/2}` (`k'''(x) ~ 2/x` at `σ = 3/2`). The form
-  with the polynomial window `ε₀ ρ^k` (chunk R₃ of the scope note), which would give relative
-  separation at `s = 3` in `Sec4b_LineRelSep`, would need an `H^{3/2}` bound
-  `Ce(ρ) = O((1 + log ρ⁻¹)^{1/2})` on the cut-off Bessel dipole, and is not proved.
+  with the polynomial window `ε₀ ρ^k` (chunk R₃ of the scope note) is `lineThree_flat_uniform` of
+  `Sec4b_LineThreeRelSep`. It needs `Ce(ρ) = O((1 + log ρ⁻¹)^{1/2})` in `H^{3/2}`. The cutoff
+  `lineMidBump` used here does not give that (its `H^{3/2}` constant is of order `log ρ⁻¹`); the
+  logarithmic cutoff `lineThreeCutoff` of `BesselCutoffLog` does (`lineThreeTail_bounds`).
 
 The open statement keeps its `sorry`; every result here assumes its conclusion with an explicit
 bound `B`, read on the jets by `lineMid_jets_of_blocks_le`, which `Sec4b_Isolated` uses for #7899
@@ -958,9 +959,9 @@ next to a close pair of zeros of one angular type,
 configuration of the other zeros.
 Deviation: The window is `ε₀ exp(-Y ρ⁻¹⁰)`, not the polynomial window `ε₀ ρ^k` of
 `lineMid_flat_uniform`. The form with the polynomial window (chunk R₃ of the scope note on
-#7406), which would give relative polynomial separation of the zeros at `s = 3` (`LineRelPolySep`
-of `Sec4b_LineRelSep`), is not proved: it needs an `H^{3/2}` bound
-`Ce(ρ) = O((1 + log ρ⁻¹)^{1/2})` on the cut-off Bessel dipole. At `s = 3` the error of the
+#7406) is `lineThree_flat_uniform` of `Sec4b_LineThreeRelSep`; it needs an `H^{3/2}` bound
+`Ce(ρ) = O((1 + log ρ⁻¹)^{1/2})` on the cut-off Bessel dipole, which holds for the logarithmic
+cutoff of `lineThreeTail_bounds` but not for `lineMidBump`. At `s = 3` the error of the
 competitor loses to the signal only by `(log a⁻¹)^{-1/2}`, so a tail constant `Ce(ρ)` costs
 `log a⁻¹ ≳ Ce(ρ)²`; the `H²` bound gives `Ce(ρ) = O(ρ⁻⁵)`, and it cannot do better than
 `ρ^{-1/2}`, since `k'''(x) ~ 2/x`. The open statement at `α = 0`, `s = 3` keeps its `sorry`;
