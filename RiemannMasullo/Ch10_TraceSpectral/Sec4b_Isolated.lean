@@ -14,6 +14,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineThreeRelSep
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourSufficient
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourMultiple
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_RatTypes
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
 
@@ -2023,5 +2024,172 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_between (hline : 
       hfour hsep,
     fun hbdd ω ↦ spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep a hα hs ha χ eχ e x
       f hχ he horder hb hline hfour hbdd ω⟩
+
+end RiemannMasullo.Isolated
+
+/-! ## Over ℚ: every test sees finitely many angular types
+
+Over `ℚ` the hypothesis `hfin` of the theorems above holds (`rat_finite_angularTypes`,
+`Sec4b_RatTypes`), so they hold for every test. -/
+
+namespace RiemannMasullo.Isolated
+
+section RatTypes
+
+set_option quotPrecheck false
+
+open UniformSpace
+open scoped TensorProduct
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
+
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s) (ha : 0 < a)
+  (χ : PontryaginDual (ideleClassNorm ℚ).ker → PontryaginDual (IdeleClassGroup (𝓞 ℚ) ℚ))
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev ℚ a hI hs₀
+local notation "H(" a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "Gₐ" => geometricProjection (F := ℚ) a hα hs₀
+local notation "order(" χ ", " a ", " z ")" => meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+  (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" χ ", " a ", " α ")" =>
+  {z : PontryaginDual (ideleClassNorm ℚ).ker × ℝ × ℝ // z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" z ")" =>
+  spectralStripMultiplicity α s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jets" => SpectralStripJetIndex (F := ℚ) χ a α s
+local notation "jet(" z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets)
+local notation "Bases(" x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := ℚ) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+local notation "blockOf(" ψ ", " x ", " f ", " z ")" =>
+  (∑ m : Fin (jetCount(z)),
+    (⟨((f jet(z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (hardySobolevTestAction
+        (ideleClassTamagawaMeasure ℚ) (continuousIdeleClassNorm ℚ) (-α) α s hI hs₀ ψ
+        (Sₐ(x jet(z, m))))),
+      smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
+
+variable (eχ : PontryaginDual (ideleClassNorm ℚ).ker ↪ ℕ) (e : zeros(χ, a, α) ↪ ℕ × ℕ)
+  (x : SpectralStripJetIndex χ a α s → H(a, hα, hs))
+  (f : SpectralStripJetIndex χ a α s → StrongDual ℂ H(a, hα, hs))
+  (hχ : IsSpectralBasepointChoice χ) (he : ∀ z, (e z).1 = eχ z.val.1)
+  (horder : ∀ z z' : zeros(χ, a, α), z.val.1 = z'.val.1 → (e z).2 ≤ (e z').2 →
+    |z.val.2.2| ≤ |z'.val.2.2|)
+  (hb : IsSpectralMarkushevichBasis x f ∧ ∀ j,
+    spectralSobolevDualEmbedding ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := ℚ) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+
+include ha hχ he horder hb
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and every Sobolev order `s > 3`,
+if the open statement holds for every test, with one Markushevich basis, then every test `φ₀`
+satisfies the clause of `LinePolySep` at the pairs whose first zero is simple: there are `c > 0`
+and `N` with `|γ' - γ| ≥ c (1 + |γ| + heckeArchSize (χ ω))^(-N)` for a simple zero `a + iγ` and
+another zero `a + iγ'` of a type `ω` that `φ₀` sees. No such bound is known.
+Deviation: `spectralStripGeometricKernel_blocks_bddAbove_line_polySep_of_finite` over `ℚ`
+without its hypothesis `hfin`, which `rat_finite_angularTypes` proves. It is a consequence of
+the case `α = 0`, `s > 3` of the open statement, for every test, which stays open.
+Reconstruction: The paper does not state the case of `ℚ`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_polySep_rat (hline : α = 0)
+    (hs3 : 3 < s)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ),
+      BddAbove (range fun K : Finset zeros(χ, a, α) ↦ traceNorm (∑ z ∈ K, blockOf(ψ, x, f, z))))
+    (φ₀ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ)) :
+    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ p p' : PontryaginDual (ideleClassNorm ℚ).ker × ℝ,
+      p'.1 = p.1 → p' ≠ p →
+      meromorphicOrderAt (continuedCompletedHeckeL (χ p.1)) ((a : ℂ) + (p.2 : ℂ) * Complex.I) = 1 →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p'.1)) ((a : ℂ) + (p'.2 : ℂ) * Complex.I) →
+      (∃ w : ℂ, (∫ g : IdeleClassGroup (𝓞 ℚ) ℚ, φ₀.val g * ideleClassNormTwist (χ p.1) w g
+        ∂ideleClassTamagawaMeasure ℚ) ≠ 0) →
+      c ≤ |p'.2 - p.2| * (1 + |p.2| + heckeArchSize (χ p.1)) ^ N :=
+  spectralStripGeometricKernel_blocks_bddAbove_line_polySep_of_finite a hα hs ha χ eχ e x f hχ
+    he horder hb hline hs3 hbdd φ₀ (rat_finite_angularTypes χ hχ φ₀)
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and Sobolev order four, if the
+open statement holds for every test, with one Markushevich basis, then every test `φ₀`
+satisfies the clause of `LinePolySep` at every pair of distinct zeros of a type it sees. No such
+bound is known.
+Deviation: `spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite` over `ℚ`
+without its hypothesis `hfin`, which `rat_finite_angularTypes` proves. It is a consequence of
+the case `α = 0`, `s = 4` of the open statement, for every test, which stays open.
+Reconstruction: The paper does not state the case of `ℚ`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_rat (hline : α = 0)
+    (hfour : s = 4)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ),
+      BddAbove (range fun K : Finset zeros(χ, a, α) ↦ traceNorm (∑ z ∈ K, blockOf(ψ, x, f, z))))
+    (φ₀ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ)) :
+    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ p p' : PontryaginDual (ideleClassNorm ℚ).ker × ℝ,
+      p'.1 = p.1 → p' ≠ p →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p.1)) ((a : ℂ) + (p.2 : ℂ) * Complex.I) →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p'.1)) ((a : ℂ) + (p'.2 : ℂ) * Complex.I) →
+      (∃ w : ℂ, (∫ g : IdeleClassGroup (𝓞 ℚ) ℚ, φ₀.val g * ideleClassNormTwist (χ p.1) w g
+        ∂ideleClassTamagawaMeasure ℚ) ≠ 0) →
+      c ≤ |p'.2 - p.2| * (1 + |p.2| + heckeArchSize (χ p.1)) ^ N :=
+  spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite a hα hs ha χ eχ e x f
+    hχ he horder hb hline hfour hbdd φ₀ (rat_finite_angularTypes χ hχ φ₀)
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and Sobolev order four, if the
+open statement holds for every test, with one Markushevich basis, then the zeros on the line
+`Re = a` are polynomially separated: the named statement `LinePolySep a χ` (S₁) holds.
+Deviation: `spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep` over `ℚ` without
+its hypothesis `hfin`, which `rat_finite_angularTypes` proves. It is a consequence of the case
+`α = 0`, `s = 4` of the open statement, for every test, which stays open.
+Reconstruction: The paper does not state the case of `ℚ`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_rat (hline : α = 0)
+    (hfour : s = 4)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ),
+      BddAbove (range fun K : Finset zeros(χ, a, α) ↦ traceNorm (∑ z ∈ K, blockOf(ψ, x, f, z)))) :
+    LinePolySep a χ :=
+  spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep a hα hs ha χ eχ e x f hχ he
+    horder hb hline hfour hbdd (rat_finite_angularTypes χ hχ)
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and Sobolev order four, for a
+basepoint choice `χ` trivial on the image of a norm section `τ` and a Markushevich basis `(x, f)`
+realizing the strip jets with enumerations `eχ`, `e` as in this section, three statements are
+equivalent:
+* the open statement `spectralStripGeometricKernel_blocks_bddAbove` for every test, with the
+  basis `(x, f)`;
+* polynomial separation of the zeros on the line `Re = a`, the named open statement S₁
+  (`LinePolySep a χ`);
+* the open statement for every test and every Markushevich basis realizing the strip jets.
+So over `ℚ` the case `α = 0`, `s = 4` of the open statement is exactly S₁.
+Deviation: The two directions of the general case do not ask for the same things.
+`spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep` (open statement ⇒ S₁) uses
+the enumerations `eχ`, `e` with `he`, `horder`, and needs no norm section;
+`lineFour_blocks_bddAbove_of_linePolySep` (S₁ ⇒ open statement) holds for every basis but needs
+the norm section `τ` with `χ` trivial on its image. The equivalence carries the hypotheses of
+both. The open statement keeps its `sorry`, and so does S₁ (it is not known; from memory, for
+`a = 1/2` it is open for the Riemann zeta function even under the Riemann hypothesis).
+Reconstruction: The paper does not state the case of `ℚ`. Over a general number field the
+forward direction needs the hypothesis `hfin`, which `rat_finite_angularTypes` proves over
+`ℚ`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_rat
+    (hline : α = 0) (hfour : s = 4) (τ : ℝ≥0ˣ →ₜ* IdeleClassGroup (𝓞 ℚ) ℚ)
+    (hτ : Function.RightInverse τ (ideleClassNorm ℚ)) (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) :
+    ((∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ),
+      BddAbove (range fun K : Finset zeros(χ, a, α) ↦
+        traceNorm (∑ z ∈ K, blockOf(ψ, x, f, z)))) ↔ LinePolySep a χ) ∧
+    (LinePolySep a χ ↔ ∀ (x' : jets → H(a, hα, hs)) (f' : jets → StrongDual ℂ H(a, hα, hs)),
+      Bases(x', f') → ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 ℚ) ℚ),
+        BddAbove (range fun K : Finset zeros(χ, a, α) ↦
+          traceNorm (∑ z ∈ K, blockOf(ψ, x', f', z)))) :=
+  ⟨⟨spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_rat a hα hs ha χ eχ e x f
+      hχ he horder hb hline hfour,
+    fun hsep ψ ↦ lineFour_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
+      hfour hsep⟩,
+  ⟨fun hsep x' f' hb' ψ ↦ lineFour_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x' f'
+      hb' hline hfour hsep,
+    fun h ↦ spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_rat a hα hs ha χ eχ
+      e x f hχ he horder hb hline hfour (h x f hb)⟩⟩
+
+end RatTypes
 
 end RiemannMasullo.Isolated
