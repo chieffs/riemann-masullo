@@ -2,6 +2,7 @@ module
 
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobolev
 public import RiemannMasullo.ForMathlib.Analysis.Fourier.BesselCutoff
+public import RiemannMasullo.ForMathlib.Analysis.Fourier.BesselInterpolation
 import RiemannMasullo.Ch10_TraceSpectral.Sec1
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 import RiemannMasullo.Ch11_ShellStructure.Sec2a
@@ -29,7 +30,9 @@ other jet of type `ω` at distance at least `δ` from `γ`, and let `u = S_a x_j
   `E = c⁻¹ · angularInvFourier ψ` (`weighted_plancherel_two`), orthogonal to the other types and
   of norm `O(h/J + 1)` (`lineMidTail_bounds`). So `ũ = g - e` has the coordinates of `x_j`, and
   by Pythagoras for the minimal lift, `‖u - ũ‖² ≤ c₊ + ‖e‖²`. `lineMid_lift_of_tail` takes the
-  constants of the tail bound as a hypothesis, for `Sec4b_LineMidUniform`.
+  constants of the tail bound as a hypothesis, for `Sec4b_LineMidUniform`, and
+  `lineMid_lift_of_cutoff` also leaves the cutoff free and bounds the tail in the norm of order
+  `s` itself, for the logarithmic cutoff at `s = 3` (`Sec4b_LineThreeRelSep`).
 - Growth (`lineMid_growth`). For `t` outside the pair at distance `a` from it, the transform
   `F(t) = ⟨R_t, u⟩` is `⟨R_t, ũ⟩ + ⟨R_t - R_γ, u - ũ⟩`. The first term is at least
   `(k(a) - k(a + |h|)) / (2(k(0) - k(h))) - 1 ≥ c₁ |h| a^{s-2} / (2 C₂ |h|^{s-1}) - 1`
@@ -392,17 +395,19 @@ def lineMidDipole (σ h γ t : ℝ) : ℝ :=
 
 set_option maxHeartbeats 800000 in
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the competitor of the proof of the bound at width zero
-and `1 < s ≤ 3`). The competitor of `lineMid_lift` for given constants `Ce, Cs` of the cut-off
-tails at radius `δ` (hypothesis `hC`, the conclusion of `lineMidTail_bounds`, or for `δ ≤ 1` of
-`lineMidTail_bounds_uniform` of `Sec4b_LineMidUniform`). Let `j, j'` be jets of one type at
-ordinates `γ ≠ γ' = γ + h` with `|h| ≤ δ/4`, every other jet of that type at distance at least
-`δ` from `γ`. Then `k(0) > k(h)`, and there is a vector `v` whose transform is the cut-off dipole
-`χ(t - γ - h/2) · lineMidDipole` and whose distance to the lift `u = S_a x_j` satisfies
+and `1 < s ≤ 3`). The competitor of `lineMid_lift` with a general outer cutoff `w` and the weighted
+norm at the order `s` itself: let `w` vanish at `±h/2` and be one at distance `≥ δ` from `γ`
+(hypothesis `hw`, for `0 < |h| ≤ η₀`), and let the tail `ψ = besselCutoffTail (s/2) w h A B γ`
+outside `w` satisfy `2π ∫ |U|² (1 + τ²)^{s/2} ≤ (|A| Ce |h| + |B| Cs)²`, `U = angularInvFourier ψ`
+(hypothesis `hC`). Let `j, j'` be jets of one type at ordinates `γ ≠ γ' = γ + h` with
+`|h| ≤ η₀`, every other jet of that type at distance at least `δ` from `γ`. Then `k(0) > k(h)`,
+and there is a vector `v` whose transform is the cut-off dipole `(1 - w(t - γ - h/2)) ·
+lineMidDipole` and whose distance to the lift `u = S_a x_j` satisfies
 `‖u - v‖² ≤ (2 c k(0))⁻¹ + (2π c)⁻¹ (Ce |h| / (2(k(0) - k(h))) + Cs / (2 k(0)))²`.
-Reconstruction: `lineMid_lift` (#7899), with the constants of the tail bound passed in, so that
-they can depend on a free isolation radius `δ` (#7406); `lineMid_lift` is the case of the
-constants of `lineMidTail_bounds`. -/
-theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0) (hs : 0 ≤ s)
+Reconstruction: `lineMid_lift_of_tail` (#7899, #7406) with the cutoff and the norm of the tail
+left free, for the logarithmic cutoff at `s = 3` (`lineThreeTail_bounds` of `BesselCutoffLog`);
+`lineMid_lift_of_tail` is the case `w = 1 - lineMidBump hδ`, with the `H²` norm. -/
+theorem lineMid_lift_of_cutoff (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0) (hs : 0 ≤ s)
     (hs1 : 1 < s) (hs3 : s ≤ 3)
     (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual C𝔽)
     (hχ : IsSpectralBasepointChoice χ)
@@ -411,24 +416,24 @@ theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (
     (hb : IsSpectralMarkushevichBasis x f ∧ ∀ j, spectralSobolevDualEmbedding F a hI hs (f j) =
       (spectralStripJet_memLp χ hα hs j).toLp
         (spectralZeroJet (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
-    {δ : ℝ} (hδ : 0 < δ) {Ce Cs : ℝ} (hCe : 0 ≤ Ce) (hCs : 0 ≤ Cs)
-    (hC : ∀ h A B γ : ℝ, 0 < |h| → |h| ≤ δ / 4 →
-      ContDiff ℝ 2 (lineMidTail (s / 2) hδ h A B γ) ∧
-      (∀ l ≤ 2, Integrable (iteratedDeriv l (lineMidTail (s / 2) hδ h A B γ))) ∧
-      (∀ l ≤ 2, MemLp (iteratedDeriv l (lineMidTail (s / 2) hδ h A B γ)) 2) ∧
-      (∫ t, ‖lineMidTail (s / 2) hδ h A B γ t‖ ^ 2) +
-          2 * (∫ t, ‖deriv (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) +
-          (∫ t, ‖iteratedDeriv 2 (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) ≤
-        (|A| * Ce * |h| + |B| * Cs) ^ 2) :
+    {δ η₀ : ℝ} (w : ℝ → ℝ) {Ce Cs : ℝ} (hCe : 0 ≤ Ce) (hCs : 0 ≤ Cs)
+    (hw : ∀ h : ℝ, 0 < |h| → |h| ≤ η₀ →
+      w (-(h / 2)) = 0 ∧ w (h / 2) = 0 ∧ ∀ y : ℝ, δ ≤ |y| → w (y - h / 2) = 1)
+    (hC : ∀ h A B γ : ℝ, 0 < |h| → |h| ≤ η₀ →
+      ContDiff ℝ 2 (besselCutoffTail (s / 2) w h A B γ) ∧
+      (∀ l ≤ 2, Integrable (iteratedDeriv l (besselCutoffTail (s / 2) w h A B γ))) ∧
+      (∀ l ≤ 2, MemLp (iteratedDeriv l (besselCutoffTail (s / 2) w h A B γ)) 2) ∧
+      2 * Real.pi * ∫ τ, ‖angularInvFourier (besselCutoffTail (s / 2) w h A B γ) τ‖ ^ 2 *
+          (1 + τ ^ 2) ^ (s / 2) ≤ (|A| * Ce * |h| + |B| * Cs) ^ 2) :
     ∀ j j' : SpectralStripJetIndex χ a 0 s,
       j'.val.1 = j.val.1 → j'.val.2.2.1 ≠ j.val.2.2.1 →
-      |j'.val.2.2.1 - j.val.2.2.1| ≤ δ / 4 →
+      |j'.val.2.2.1 - j.val.2.2.1| ≤ η₀ →
       (∀ l : SpectralStripJetIndex χ a 0 s, l.val.1 = j.val.1 → l.val.2.2.1 ≠ j.val.2.2.1 →
         l.val.2.2.1 ≠ j'.val.2.2.1 → δ ≤ |l.val.2.2.1 - j.val.2.2.1|) →
       0 < besselKernel (s / 2) 0 - besselKernel (s / 2) (j'.val.2.2.1 - j.val.2.2.1) ∧
       ∃ v : W(s),
         (∀ t : ℝ, ⟪lineSobRiesz hs1 (χ j.val.1) t, v⟫_ℂ =
-          ((lineMidBump hδ (t - j.val.2.2.1 - (j'.val.2.2.1 - j.val.2.2.1) / 2) *
+          (((1 - w (t - j.val.2.2.1 - (j'.val.2.2.1 - j.val.2.2.1) / 2)) *
             lineMidDipole (s / 2) (j'.val.2.2.1 - j.val.2.2.1) j.val.2.2.1 t : ℝ) : ℂ)) ∧
         ⟪lineSobRiesz hs1 (χ j.val.1) j.val.2.2.1,
           ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v⟫_ℂ = 0 ∧
@@ -522,20 +527,16 @@ theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (
     field_simp
     ring
   -- The cutoff is one at `γ` and `γ'`.
-  have hβγ : lineMidBump hδ (γ - γ - h / 2) = 1 := by
-    rw [sub_self]
-    exact lineMidBump_eq_one hδ hclose (by
-      rw [zero_sub, abs_neg, abs_div, abs_two]; linarith)
-  have hβγ' : lineMidBump hδ (γ' - γ - h / 2) = 1 := by
-    rw [show γ' - γ = h from rfl]
-    exact lineMidBump_eq_one hδ hclose (by
-      rw [show h - h / 2 = h / 2 by ring, abs_div, abs_two]; linarith)
+  obtain ⟨hw0, hw0', hw1⟩ := hw h hh0 hclose
+  have hβγ : w (γ - γ - h / 2) = 0 := by rw [sub_self, zero_sub]; exact hw0
+  have hβγ' : w (γ' - γ - h / 2) = 0 := by
+    rw [show γ' - γ - h / 2 = h / 2 by rw [hh]; ring]; exact hw0'
   -- The tail and its inverse transform.
-  set ψ := lineMidTail (s / 2) hδ h A Bc γ with hψ
-  have hψt (t : ℝ) : ψ t = (((1 - lineMidBump hδ (t - γ - h / 2)) * dip t : ℝ) : ℂ) := by
+  set ψ := besselCutoffTail (s / 2) w h A Bc γ with hψ
+  have hψt (t : ℝ) : ψ t = ((w (t - γ - h / 2) * dip t : ℝ) : ℂ) := by
     subst hk; rfl
   obtain ⟨hψc, hψi, hψ2, hψQ⟩ := hC h A Bc γ hh0 hclose
-  obtain ⟨hUi, hUinv, hUwi, hUw⟩ := weighted_plancherel_two hψc hψi hψ2
+  obtain ⟨hUi, hUinv, hUwi, -⟩ := weighted_plancherel_two hψc hψi hψ2
   set U := angularInvFourier ψ with hU
   set E : ℝ → ℂ := fun τ ↦ ((c⁻¹ : ℝ) : ℂ) * U τ with hE
   have hEm : Measurable E :=
@@ -606,7 +607,7 @@ theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (
   -- The competitor.
   obtain ⟨v, hv⟩ : ∃ v : W(s), v = g - e := ⟨_, rfl⟩
   have hv_pair (t : ℝ) : ⟪R t, v⟫_ℂ =
-      ((lineMidBump hδ (t - γ - h / 2) * dip t : ℝ) : ℂ) := by
+      (((1 - w (t - γ - h / 2)) * dip t : ℝ) : ℂ) := by
     rw [hv, inner_sub_right, hg_pair, he_pair, hψt]
     push_cast
     ring
@@ -630,8 +631,7 @@ theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (
           rw [hlj', hb.1.2.1 j j' hjj', ← hγ', hβγ', hdipγ']
           simp
         · have hfar := hiso l hl h1 h2
-          rw [show lineMidBump hδ (l.val.2.2.1 - γ - h / 2) = 0 from
-              lineMidBump_eq_zero hδ hclose hfar,
+          rw [show w (l.val.2.2.1 - γ - h / 2) = 1 from hw1 _ hfar,
             hb.1.2.1 j l (fun h ↦ h1 (by rw [← h]))]
           simp
     · rw [hv, inner_sub_right, hg_other _ hl, he_other _ hl, sub_zero,
@@ -676,32 +676,33 @@ theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (
   -- `‖e‖² ≤ (2π c)⁻¹ (A Ce |h| + Bc Cs)²`.
   have hee : ‖e‖ ^ 2 ≤ (2 * Real.pi * c)⁻¹ * (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 := by
     rw [he, stripVec_norm_sq, ← hcdef]
-    have h1 : ∫ τ, ‖E τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ ≤
-        (c⁻¹) ^ 2 * ∫ τ, ‖U τ‖ ^ 2 * (1 + τ ^ 2) ^ 2 := by
+    have h1 : ∫ τ, ‖E τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ =
+        (c⁻¹) ^ 2 * ∫ τ, ‖U τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) := by
       rw [← integral_const_mul]
-      exact integral_mono hEi (hUwi.const_mul _) hEpt
-    rw [hU, hUw] at h1
+      refine integral_congr_ae (ae_of_all _ fun τ ↦ ?_)
+      have hn : ‖E τ‖ = c⁻¹ * ‖U τ‖ := by
+        rw [hE, norm_mul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hc.le)]
+      simp only
+      rw [hn, lineSob_density]
+      ring
     have hQ := hψQ
     rw [abs_of_pos hA0, abs_of_pos hBc0] at hQ
     have hBle : Bc ≤ (2 * k 0)⁻¹ := by
       rw [hBc]; exact inv_anti₀ (mul_pos two_pos hk0) (by linarith only [hkh])
-    have hQ' : (∫ t, ‖ψ t‖ ^ 2) + 2 * (∫ t, ‖deriv ψ t‖ ^ 2) +
-        (∫ t, ‖iteratedDeriv 2 ψ t‖ ^ 2) ≤ (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 := by
+    have hQ' : 2 * Real.pi * ∫ τ, ‖U τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) ≤
+        (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 := by
       refine hQ.trans (pow_le_pow_left₀ (add_nonneg (mul_nonneg (mul_nonneg hA0.le hCe)
         (abs_nonneg _)) (mul_nonneg hBc0.le hCs)) ?_ 2)
       have : Bc * Cs ≤ Cs * (2 * k 0)⁻¹ := by
         rw [mul_comm]; exact mul_le_mul_of_nonneg_left hBle hCs
       linarith only [this]
-    calc c * ∫ τ, ‖E τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ ≤
-          c * ((c⁻¹) ^ 2 * ((2 * Real.pi)⁻¹ * ((∫ ξ, ‖ψ ξ‖ ^ 2) +
-            2 * (∫ ξ, ‖deriv ψ ξ‖ ^ 2) + ∫ ξ, ‖iteratedDeriv 2 ψ ξ‖ ^ 2))) :=
-          mul_le_mul_of_nonneg_left h1 hc.le
-      _ ≤ c * ((c⁻¹) ^ 2 * ((2 * Real.pi)⁻¹ * (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2)) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hQ'
-            (by positivity)) (sq_nonneg _)) hc.le
-      _ = (2 * Real.pi * c)⁻¹ * (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 := by
-          have hc0 : c ≠ 0 := hc.ne'
+    have hpi : 0 < 2 * Real.pi := by positivity
+    rw [h1]
+    calc c * ((c⁻¹) ^ 2 * ∫ τ, ‖U τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2))
+        = (2 * Real.pi * c)⁻¹ * (2 * Real.pi * ∫ τ, ‖U τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2)) := by
           field_simp
+      _ ≤ (2 * Real.pi * c)⁻¹ * (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 :=
+          mul_le_mul_of_nonneg_left hQ' (by positivity)
   -- Conclusion.
   have hBc' : Bc / c ≤ (2 * c * k 0)⁻¹ := by
     rw [hBc, div_eq_mul_inv, ← mul_inv, mul_comm (2 * (k 0 + k h)) c]
@@ -711,6 +712,108 @@ theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (
   calc ‖v - u‖ ^ 2 ≤ Bc / c + ‖e‖ ^ 2 := this
     _ ≤ (2 * c * k 0)⁻¹ + (2 * Real.pi * c)⁻¹ * (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 :=
         add_le_add hBc' hee
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the competitor of the proof of the bound at width zero
+and `1 < s ≤ 3`). The competitor of `lineMid_lift` for given constants `Ce, Cs` of the cut-off
+tails at radius `δ` (hypothesis `hC`, the conclusion of `lineMidTail_bounds`, or for `δ ≤ 1` of
+`lineMidTail_bounds_uniform` of `Sec4b_LineMidUniform`). Let `j, j'` be jets of one type at
+ordinates `γ ≠ γ' = γ + h` with `|h| ≤ δ/4`, every other jet of that type at distance at least
+`δ` from `γ`. Then `k(0) > k(h)`, and there is a vector `v` whose transform is the cut-off dipole
+`χ(t - γ - h/2) · lineMidDipole` and whose distance to the lift `u = S_a x_j` satisfies
+`‖u - v‖² ≤ (2 c k(0))⁻¹ + (2π c)⁻¹ (Ce |h| / (2(k(0) - k(h))) + Cs / (2 k(0)))²`.
+Reconstruction: `lineMid_lift` (#7899), with the constants of the tail bound passed in, so that
+they can depend on a free isolation radius `δ` (#7406); `lineMid_lift` is the case of the
+constants of `lineMidTail_bounds`. -/
+theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0) (hs : 0 ≤ s)
+    (hs1 : 1 < s) (hs3 : s ≤ 3)
+    (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual C𝔽)
+    (hχ : IsSpectralBasepointChoice χ)
+    (x : SpectralStripJetIndex χ a 0 s → spectralSobolevQuotient F a hI hs)
+    (f : SpectralStripJetIndex χ a 0 s → StrongDual ℂ (spectralSobolevQuotient F a hI hs))
+    (hb : IsSpectralMarkushevichBasis x f ∧ ∀ j, spectralSobolevDualEmbedding F a hI hs (f j) =
+      (spectralStripJet_memLp χ hα hs j).toLp
+        (spectralZeroJet (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+    {δ : ℝ} (hδ : 0 < δ) {Ce Cs : ℝ} (hCe : 0 ≤ Ce) (hCs : 0 ≤ Cs)
+    (hC : ∀ h A B γ : ℝ, 0 < |h| → |h| ≤ δ / 4 →
+      ContDiff ℝ 2 (lineMidTail (s / 2) hδ h A B γ) ∧
+      (∀ l ≤ 2, Integrable (iteratedDeriv l (lineMidTail (s / 2) hδ h A B γ))) ∧
+      (∀ l ≤ 2, MemLp (iteratedDeriv l (lineMidTail (s / 2) hδ h A B γ)) 2) ∧
+      (∫ t, ‖lineMidTail (s / 2) hδ h A B γ t‖ ^ 2) +
+          2 * (∫ t, ‖deriv (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) +
+          (∫ t, ‖iteratedDeriv 2 (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) ≤
+        (|A| * Ce * |h| + |B| * Cs) ^ 2) :
+    ∀ j j' : SpectralStripJetIndex χ a 0 s,
+      j'.val.1 = j.val.1 → j'.val.2.2.1 ≠ j.val.2.2.1 →
+      |j'.val.2.2.1 - j.val.2.2.1| ≤ δ / 4 →
+      (∀ l : SpectralStripJetIndex χ a 0 s, l.val.1 = j.val.1 → l.val.2.2.1 ≠ j.val.2.2.1 →
+        l.val.2.2.1 ≠ j'.val.2.2.1 → δ ≤ |l.val.2.2.1 - j.val.2.2.1|) →
+      0 < besselKernel (s / 2) 0 - besselKernel (s / 2) (j'.val.2.2.1 - j.val.2.2.1) ∧
+      ∃ v : W(s),
+        (∀ t : ℝ, ⟪lineSobRiesz hs1 (χ j.val.1) t, v⟫_ℂ =
+          ((lineMidBump hδ (t - j.val.2.2.1 - (j'.val.2.2.1 - j.val.2.2.1) / 2) *
+            lineMidDipole (s / 2) (j'.val.2.2.1 - j.val.2.2.1) j.val.2.2.1 t : ℝ) : ℂ)) ∧
+        ⟪lineSobRiesz hs1 (χ j.val.1) j.val.2.2.1,
+          ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v⟫_ℂ = 0 ∧
+        ⟪lineSobRiesz hs1 (χ j.val.1) j'.val.2.2.1,
+          ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v⟫_ℂ = 0 ∧
+        ‖((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v‖ ^ 2 ≤
+          (2 * (lineTwoScalar F : ℝ) * besselKernel (s / 2) 0)⁻¹ +
+            (2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ *
+              (Ce * |j'.val.2.2.1 - j.val.2.2.1| *
+                  (2 * (besselKernel (s / 2) 0 -
+                    besselKernel (s / 2) (j'.val.2.2.1 - j.val.2.2.1)))⁻¹ +
+                Cs * (2 * besselKernel (s / 2) 0)⁻¹) ^ 2 := by
+  intro j j' hsame hne hclose hiso
+  have hw : ∀ h : ℝ, 0 < |h| → |h| ≤ δ / 4 →
+      (fun x ↦ 1 - lineMidBump hδ x) (-(h / 2)) = 0 ∧ (fun x ↦ 1 - lineMidBump hδ x) (h / 2) = 0 ∧
+        ∀ y : ℝ, δ ≤ |y| → (fun x ↦ 1 - lineMidBump hδ x) (y - h / 2) = 1 := by
+    intro h _ hh
+    refine ⟨?_, ?_, fun y hy ↦ ?_⟩
+    · simp only
+      rw [show -(h / 2) = 0 - h / 2 by ring, lineMidBump_eq_one hδ hh (by
+        rw [zero_sub, abs_neg, abs_div, abs_two]; linarith), sub_self]
+    · simp only
+      rw [show h / 2 = h - h / 2 by ring, lineMidBump_eq_one hδ hh (by
+        rw [show h - h / 2 = h / 2 by ring, abs_div, abs_two]; linarith), sub_self]
+    · simp only
+      rw [lineMidBump_eq_zero hδ hh hy, sub_zero]
+  have hC' : ∀ h A B γ : ℝ, 0 < |h| → |h| ≤ δ / 4 →
+      ContDiff ℝ 2 (besselCutoffTail (s / 2) (fun x ↦ 1 - lineMidBump hδ x) h A B γ) ∧
+      (∀ l ≤ 2, Integrable (iteratedDeriv l
+        (besselCutoffTail (s / 2) (fun x ↦ 1 - lineMidBump hδ x) h A B γ))) ∧
+      (∀ l ≤ 2, MemLp (iteratedDeriv l
+        (besselCutoffTail (s / 2) (fun x ↦ 1 - lineMidBump hδ x) h A B γ)) 2) ∧
+      2 * Real.pi * ∫ τ, ‖angularInvFourier
+          (besselCutoffTail (s / 2) (fun x ↦ 1 - lineMidBump hδ x) h A B γ) τ‖ ^ 2 *
+          (1 + τ ^ 2) ^ (s / 2) ≤ (|A| * Ce * |h| + |B| * Cs) ^ 2 := by
+    intro h A B γ hh0 hh
+    rw [← lineMidTail_eq_besselCutoffTail]
+    obtain ⟨hψc, hψi, hψ2, hψQ⟩ := hC h A B γ hh0 hh
+    obtain ⟨-, -, hUwi, hUw⟩ := weighted_plancherel_two hψc hψi hψ2
+    refine ⟨hψc, hψi, hψ2, ?_⟩
+    have hle (τ : ℝ) : (1 + τ ^ 2) ^ (s / 2) ≤ (1 + τ ^ 2) ^ 2 := by
+      calc (1 + τ ^ 2) ^ (s / 2) ≤ (1 + τ ^ 2) ^ ((2 : ℕ) : ℝ) :=
+            Real.rpow_le_rpow_of_exponent_le (by nlinarith [sq_nonneg τ]) (by push_cast; linarith)
+        _ = (1 + τ ^ 2) ^ 2 := Real.rpow_natCast _ 2
+    have hpi : 0 < 2 * Real.pi := by positivity
+    calc 2 * Real.pi * ∫ τ, ‖angularInvFourier (lineMidTail (s / 2) hδ h A B γ) τ‖ ^ 2 *
+          (1 + τ ^ 2) ^ (s / 2)
+        ≤ 2 * Real.pi * ∫ τ, ‖angularInvFourier (lineMidTail (s / 2) hδ h A B γ) τ‖ ^ 2 *
+          (1 + τ ^ 2) ^ 2 := by
+          refine mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
+            (ae_of_all _ fun τ ↦ by positivity) hUwi (ae_of_all _ fun τ ↦ ?_)) hpi.le
+          exact mul_le_mul_of_nonneg_left (hle τ) (sq_nonneg _)
+      _ = (∫ t, ‖lineMidTail (s / 2) hδ h A B γ t‖ ^ 2) +
+          2 * (∫ t, ‖deriv (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) +
+          (∫ t, ‖iteratedDeriv 2 (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) := by
+          rw [hUw]; field_simp
+      _ ≤ _ := hψQ
+  obtain ⟨hD, v, hv, h1, h2, h3⟩ := lineMid_lift_of_cutoff a hα hI hs hs1 hs3 χ hχ x f hb
+    (δ := δ) (η₀ := δ / 4) (fun x ↦ 1 - lineMidBump hδ x) hCe hCs hw hC' j j' hsame hne hclose
+    hiso
+  refine ⟨hD, v, fun t ↦ ?_, h1, h2, h3⟩
+  rw [hv t]
+  simp only [sub_sub_cancel]
 
 /-- The competitor (Lemma 2.1 of the proof on #7406). At width zero and order `1 < s ≤ 3`, there are
 `Ce, Cs ≥ 0`, depending on `s` and `δ` only, with the following property. Let `j, j'` be jets of
