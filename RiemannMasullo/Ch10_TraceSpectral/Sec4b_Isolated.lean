@@ -8,6 +8,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec1
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineTwo
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMid
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineThree
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMidUniform
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
@@ -1595,61 +1596,6 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_holder_spacing (hline 
   exact spectralStripGeometricKernel_blocks_bddAbove_line_holder_of a hα hs φ ha χ eχ e x f hχ he
     horder hb hline (by linarith) hbdd hK hβ0 hhol
 
-/-- The data of the near-constancy and spacing bounds at width zero and order `1 < s ≤ 3`, in
-terms of jets. Every strip zero `w` keeps exactly one jet, `jet(w, 0)`, by the boundary cutoff
-`⌈(s - 1)/2⌉ = 1`. If the finite block sums are bounded by `B` in trace norm, the row of the jet
-of `z` is at most `B`, with the eigenvalue `mellinAt(z)` written as `lineMellin`. If `z' ≠ z` is a
-zero of the same type and every other zero of that type is at distance at least `δ` from `z`, the
-two jets have distinct ordinates and every other jet of that type is at distance at least `δ`. -/
-private theorem spectralStripGeometricKernel_line_mid_jets (hline : α = 0) (hs3 : s ≤ 3) {B : ℝ}
-    (hB : ∀ K : Finset zeros(F, χ, a, α), traceNorm (∑ z ∈ K, geometricBlock(z)) ≤ B) {δ : ℝ}
-    (z z' : zeros(F, χ, a, α)) (hsame : z'.val.1 = z.val.1) (hne : z' ≠ z)
-    (hiso : ∀ w : zeros(F, χ, a, α), w.val.1 = z.val.1 → w ≠ z → w ≠ z' →
-      δ ≤ |w.val.2.2 - z.val.2.2|) :
-    ∃ (m₀ : Fin (jetCount(z))) (_ : Fin (jetCount(z'))),
-      z'.val.2.2 ≠ z.val.2.2 ∧
-      (∀ l : jets, l.val.1 = z.val.1 → l.val.2.2.1 ≠ z.val.2.2 → l.val.2.2.1 ≠ z'.val.2.2 →
-        δ ≤ |l.val.2.2.1 - z.val.2.2|) ∧
-      ‖(f jet(z, m₀)).comp (Θ₀).mkQL‖ *
-        ‖Aφ (Sₐ(x jet(z, m₀))) - lineMellin (χ z.val.1) φ z.val.2.2 • Sₐ(x jet(z, m₀))‖ ≤ B := by
-  have hline0 (w : zeros(F, χ, a, α)) : w.val.2.1 = 0 := by
-    linarith only [w.property.1.1, w.property.1.2, hline]
-  have hbd (w : zeros(F, χ, a, α)) : w.val.2.1 = -α ∨ w.val.2.1 = α :=
-    Or.inl (by linarith only [w.property.1.1, w.property.1.2, hline])
-  have hpos (w : zeros(F, χ, a, α)) : 0 < jetCount(w) :=
-    stripSpacing_zero_lt_multiplicity_boundary (χ w.val.1) hα (hbd w) hs w.property.2
-  have hcount : jetCount(z) = 1 := by
-    refine le_antisymm ?_ (hpos z)
-    rw [spectralStripMultiplicity_boundary hα (hbd z), spectralBoundaryMultiplicity]
-    exact (Nat.min_le_right _ _).trans (Nat.ceil_le.mpr (by norm_num; linarith))
-  let m₀ : Fin (jetCount(z)) := ⟨0, hpos z⟩
-  refine ⟨m₀, ⟨0, hpos z'⟩, fun h ↦ hne (Subtype.ext (Prod.ext hsame
-    (Prod.ext ((hline0 z').trans (hline0 z).symm) h))), fun l hl1 hlz hlz' ↦ ?_, ?_⟩
-  · -- The isolation of `z` among the zeros of its type, read on the jets.
-    let w : zeros(F, χ, a, α) :=
-      ⟨(l.val.1, l.val.2.1, l.val.2.2.1), SpectralStripJetIndex.mem_strip_order_pos hα l⟩
-    exact hiso w hl1 (fun h ↦ hlz (congrArg (fun v : zeros(F, χ, a, α) ↦ v.val.2.2) h))
-      (fun h ↦ hlz' (congrArg (fun v : zeros(F, χ, a, α) ↦ v.val.2.2) h))
-  -- The row bound at `z`: the block of a one-jet zero is rank one.
-  have hrow : ‖(f jet(z, m₀)).comp (Θ₀).mkQL‖ *
-      ‖Aφ (Sₐ(x jet(z, m₀))) - mellinAt(z) • Sₐ(x jet(z, m₀))‖ ≤ B := by
-    have h1 : traceNorm (∑ w ∈ ({z} : Finset zeros(F, χ, a, α)), geometricBlock(w)) ≤ B :=
-      hB {z}
-    rw [Finset.sum_singleton] at h1
-    have hsum : geometricBlock(z) =
-        (⟨((f jet(z, m₀)).comp (Θ₀).mkQL).smulRight (Gₐ (Aφ (Sₐ(x jet(z, m₀))))),
-          smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _) := by
-      refine Finset.sum_eq_single m₀ (fun m _ hm ↦ absurd (Fin.ext ?_) hm) (by simp)
-      have := lt_of_lt_of_eq m.isLt hcount
-      change m.val = 0
-      omega
-    rw [hsum, traceNorm_smulRight, spectralStripGeometricKernel_output_eq_sub_of_one_jet a hα hs
-      φ ha χ eχ e x f hχ he horder hb z m₀ hcount.le] at h1
-    exact h1
-  have hMz : mellinAt(z) = lineMellin (χ z.val.1) φ z.val.2.2 := by
-    simp only [lineMellin, hline0 z, Complex.ofReal_zero, zero_add]
-  rwa [hMz] at hrow
-
 /-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order `2 < s < 3`, the open
 statement `spectralStripGeometricKernel_blocks_bddAbove` forces the Mellin transform of the test
 to be nearly constant next to every close pair of zeros of one angular type, with constants
@@ -1691,8 +1637,7 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_mid_flat (hline : α =
     lineMid_flat_core a hα hI hs₀ hline hs2 hs3 φ χ hχ x f hb hδ
   refine ⟨C, A₁, a₀, ha₀, fun B hB z z' hsame hne hclose hiso ↦ ?_⟩
   obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
-    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline hs3.le
-      hB z z' hsame hne hiso
+    lineMid_jets_of_blocks_le a hα hs φ χ x f hb hline hs3.le hB z z' hsame hne hiso
   exact hC B jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order `2 < s < 3`, the open
@@ -1726,8 +1671,8 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_mid_spacing (hline : �
   obtain ⟨C, hC⟩ := lineMid_spacing_core a hα hI hs₀ hline hs2 hs3 φ χ hχ x f hb hδ B
   refine ⟨C, fun z z' hsame hne hclose hiso ↦ ?_⟩
   obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
-    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline hs3.le
-      (fun K ↦ hB ⟨K, rfl⟩) z z' hsame hne hiso
+    lineMid_jets_of_blocks_le a hα hs φ χ x f hb hline hs3.le (fun K ↦ hB ⟨K, rfl⟩) z z' hsame
+      hne hiso
   exact hC jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order `s = 3`, the open
@@ -1778,8 +1723,7 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_three_flat (hline : α
     lineThree_flat_core a hα hI hs₀ hline hthree φ χ hχ x f hb hδ
   refine ⟨C, A₁, a₀, hA₁, ha₀, ha₀1, fun B hB z z' hsame hne hclose hiso ↦ ?_⟩
   obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
-    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline
-      hthree.le hB z z' hsame hne hiso
+    lineMid_jets_of_blocks_le a hα hs φ χ x f hb hline hthree.le hB z z' hsame hne hiso
   exact hC B jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order `s = 3`, the open
@@ -1815,8 +1759,8 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_three_spacing (hline :
   obtain ⟨C, hC⟩ := lineThree_spacing_core a hα hI hs₀ hline hthree φ χ hχ x f hb hδ B
   refine ⟨C, fun z z' hsame hne hclose hiso ↦ ?_⟩
   obtain ⟨m₀, m₀', hne', hiso', hrow⟩ :=
-    spectralStripGeometricKernel_line_mid_jets a hα hs φ ha χ eχ e x f hχ he horder hb hline
-      hthree.le (fun K ↦ hB ⟨K, rfl⟩) z z' hsame hne hiso
+    lineMid_jets_of_blocks_le a hα hs φ χ x f hb hline hthree.le (fun K ↦ hB ⟨K, rfl⟩) z z'
+      hsame hne hiso
   exact hC jet(z, m₀) jet(z', m₀') hsame hne' hclose hiso' hrow
 
 

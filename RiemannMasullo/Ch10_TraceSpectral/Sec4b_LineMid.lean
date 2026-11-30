@@ -28,7 +28,8 @@ other jet of type `ω` at distance at least `δ` from `γ`, and let `u = S_a x_j
   `χ(· - γ - h/2)` is the transform of a vector `e = conj(χ ω) · (E ∘ L)`, with
   `E = c⁻¹ · angularInvFourier ψ` (`weighted_plancherel_two`), orthogonal to the other types and
   of norm `O(h/J + 1)` (`lineMidTail_bounds`). So `ũ = g - e` has the coordinates of `x_j`, and
-  by Pythagoras for the minimal lift, `‖u - ũ‖² ≤ c₊ + ‖e‖²`.
+  by Pythagoras for the minimal lift, `‖u - ũ‖² ≤ c₊ + ‖e‖²`. `lineMid_lift_of_tail` takes the
+  constants of the tail bound as a hypothesis, for `Sec4b_LineMidUniform`.
 - Growth (`lineMid_growth`). For `t` outside the pair at distance `a` from it, the transform
   `F(t) = ⟨R_t, u⟩` is `⟨R_t, ũ⟩ + ⟨R_t - R_γ, u - ũ⟩`. The first term is at least
   `(k(a) - k(a + |h|)) / (2(k(0) - k(h))) - 1 ≥ c₁ |h| a^{s-2} / (2 C₂ |h|^{s-1}) - 1`
@@ -287,9 +288,12 @@ private theorem lineMid_integral_orthogonal {η θ : PontryaginDual C𝔽} (k : 
   have h0 : (1 - w) * ∫ y, Fn y ∂μ𝔽 = 0 := by rw [sub_mul, one_mul, hI, sub_self]
   exact (mul_eq_zero.mp h0).resolve_left (sub_ne_zero.mpr hw.symm)
 
-/-- A Markushevich basis separates the points of the quotient (a copy of the private
-`lineSob_eq_of_coords` of `Sec4b_LineSobolev`). -/
-private theorem lineMid_eq_of_coords {J Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℂ Q]
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the eigenvectors of convolution, #7406).
+A Markushevich basis separates the points of the quotient (a copy of the private
+`lineSob_eq_of_coords` of `Sec4b_LineSobolev`).
+Reconstruction: The paper does not state this; the coordinate functionals of a Markushevich basis
+are total. -/
+theorem lineMid_eq_of_coords {J Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℂ Q]
     (basis : J → Q) (coords : J → StrongDual ℂ Q) (h : IsSpectralMarkushevichBasis basis coords)
     {v w : Q} (heq : ∀ j, coords j v = coords j w) : v = w := by
   apply (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).mpr
@@ -387,13 +391,18 @@ def lineMidDipole (σ h γ t : ℝ) : ℝ :=
       (besselKernel σ (t - γ) + besselKernel σ (t - γ - h))
 
 set_option maxHeartbeats 800000 in
-/-- The competitor (Lemma 2.1 of the proof on #7406). At width zero and order `1 < s ≤ 3`, there are
-`Ce, Cs ≥ 0`, depending on `s` and `δ` only, with the following property. Let `j, j'` be jets of
-one type at ordinates `γ ≠ γ' = γ + h` with `|h| ≤ δ/4`, every other jet of that type at distance
-at least `δ` from `γ`. Then `k(0) > k(h)`, and there is a vector `v` whose transform is the cut-off
-dipole `χ(t - γ - h/2) · lineMidDipole` and whose distance to the lift `u = S_a x_j` satisfies
-`‖u - v‖² ≤ (2 c k(0))⁻¹ + (2π c)⁻¹ (Ce |h| / (2(k(0) - k(h))) + Cs / (2 k(0)))²`. -/
-theorem lineMid_lift (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0) (hs : 0 ≤ s)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the competitor of the proof of the bound at width zero
+and `1 < s ≤ 3`). The competitor of `lineMid_lift` for given constants `Ce, Cs` of the cut-off
+tails at radius `δ` (hypothesis `hC`, the conclusion of `lineMidTail_bounds`, or for `δ ≤ 1` of
+`lineMidTail_bounds_uniform` of `Sec4b_LineMidUniform`). Let `j, j'` be jets of one type at
+ordinates `γ ≠ γ' = γ + h` with `|h| ≤ δ/4`, every other jet of that type at distance at least
+`δ` from `γ`. Then `k(0) > k(h)`, and there is a vector `v` whose transform is the cut-off dipole
+`χ(t - γ - h/2) · lineMidDipole` and whose distance to the lift `u = S_a x_j` satisfies
+`‖u - v‖² ≤ (2 c k(0))⁻¹ + (2π c)⁻¹ (Ce |h| / (2(k(0) - k(h))) + Cs / (2 k(0)))²`.
+Reconstruction: `lineMid_lift` (#7899), with the constants of the tail bound passed in, so that
+they can depend on a free isolation radius `δ` (#7406); `lineMid_lift` is the case of the
+constants of `lineMidTail_bounds`. -/
+theorem lineMid_lift_of_tail (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0) (hs : 0 ≤ s)
     (hs1 : 1 < s) (hs3 : s ≤ 3)
     (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual C𝔽)
     (hχ : IsSpectralBasepointChoice χ)
@@ -402,8 +411,16 @@ theorem lineMid_lift (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ
     (hb : IsSpectralMarkushevichBasis x f ∧ ∀ j, spectralSobolevDualEmbedding F a hI hs (f j) =
       (spectralStripJet_memLp χ hα hs j).toLp
         (spectralZeroJet (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ Ce Cs : ℝ, 0 ≤ Ce ∧ 0 ≤ Cs ∧ ∀ j j' : SpectralStripJetIndex χ a 0 s,
+    {δ : ℝ} (hδ : 0 < δ) {Ce Cs : ℝ} (hCe : 0 ≤ Ce) (hCs : 0 ≤ Cs)
+    (hC : ∀ h A B γ : ℝ, 0 < |h| → |h| ≤ δ / 4 →
+      ContDiff ℝ 2 (lineMidTail (s / 2) hδ h A B γ) ∧
+      (∀ l ≤ 2, Integrable (iteratedDeriv l (lineMidTail (s / 2) hδ h A B γ))) ∧
+      (∀ l ≤ 2, MemLp (iteratedDeriv l (lineMidTail (s / 2) hδ h A B γ)) 2) ∧
+      (∫ t, ‖lineMidTail (s / 2) hδ h A B γ t‖ ^ 2) +
+          2 * (∫ t, ‖deriv (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) +
+          (∫ t, ‖iteratedDeriv 2 (lineMidTail (s / 2) hδ h A B γ) t‖ ^ 2) ≤
+        (|A| * Ce * |h| + |B| * Cs) ^ 2) :
+    ∀ j j' : SpectralStripJetIndex χ a 0 s,
       j'.val.1 = j.val.1 → j'.val.2.2.1 ≠ j.val.2.2.1 →
       |j'.val.2.2.1 - j.val.2.2.1| ≤ δ / 4 →
       (∀ l : SpectralStripJetIndex χ a 0 s, l.val.1 = j.val.1 → l.val.2.2.1 ≠ j.val.2.2.1 →
@@ -425,8 +442,7 @@ theorem lineMid_lift (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ
                     besselKernel (s / 2) (j'.val.2.2.1 - j.val.2.2.1)))⁻¹ +
                 Cs * (2 * besselKernel (s / 2) 0)⁻¹) ^ 2 := by
   have hσ : 1 / 2 < s / 2 := by linarith
-  obtain ⟨Ce, Cs, hCe, hCs, hC⟩ := lineMidTail_bounds hσ hδ
-  refine ⟨Ce, Cs, hCe, hCs, fun j j' hsame hne hclose hiso ↦ ?_⟩
+  intro j j' hsame hne hclose hiso
   -- Notation.
   set γ := j.val.2.2.1 with hγ
   set γ' := j'.val.2.2.1 with hγ'
@@ -695,6 +711,47 @@ theorem lineMid_lift (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ
   calc ‖v - u‖ ^ 2 ≤ Bc / c + ‖e‖ ^ 2 := this
     _ ≤ (2 * c * k 0)⁻¹ + (2 * Real.pi * c)⁻¹ * (Ce * |h| * A + Cs * (2 * k 0)⁻¹) ^ 2 :=
         add_le_add hBc' hee
+
+/-- The competitor (Lemma 2.1 of the proof on #7406). At width zero and order `1 < s ≤ 3`, there are
+`Ce, Cs ≥ 0`, depending on `s` and `δ` only, with the following property. Let `j, j'` be jets of
+one type at ordinates `γ ≠ γ' = γ + h` with `|h| ≤ δ/4`, every other jet of that type at distance
+at least `δ` from `γ`. Then `k(0) > k(h)`, and there is a vector `v` whose transform is the cut-off
+dipole `χ(t - γ - h/2) · lineMidDipole` and whose distance to the lift `u = S_a x_j` satisfies
+`‖u - v‖² ≤ (2 c k(0))⁻¹ + (2π c)⁻¹ (Ce |h| / (2(k(0) - k(h))) + Cs / (2 k(0)))²`. -/
+theorem lineMid_lift (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0) (hs : 0 ≤ s)
+    (hs1 : 1 < s) (hs3 : s ≤ 3)
+    (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual C𝔽)
+    (hχ : IsSpectralBasepointChoice χ)
+    (x : SpectralStripJetIndex χ a 0 s → spectralSobolevQuotient F a hI hs)
+    (f : SpectralStripJetIndex χ a 0 s → StrongDual ℂ (spectralSobolevQuotient F a hI hs))
+    (hb : IsSpectralMarkushevichBasis x f ∧ ∀ j, spectralSobolevDualEmbedding F a hI hs (f j) =
+      (spectralStripJet_memLp χ hα hs j).toLp
+        (spectralZeroJet (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ Ce Cs : ℝ, 0 ≤ Ce ∧ 0 ≤ Cs ∧ ∀ j j' : SpectralStripJetIndex χ a 0 s,
+      j'.val.1 = j.val.1 → j'.val.2.2.1 ≠ j.val.2.2.1 →
+      |j'.val.2.2.1 - j.val.2.2.1| ≤ δ / 4 →
+      (∀ l : SpectralStripJetIndex χ a 0 s, l.val.1 = j.val.1 → l.val.2.2.1 ≠ j.val.2.2.1 →
+        l.val.2.2.1 ≠ j'.val.2.2.1 → δ ≤ |l.val.2.2.1 - j.val.2.2.1|) →
+      0 < besselKernel (s / 2) 0 - besselKernel (s / 2) (j'.val.2.2.1 - j.val.2.2.1) ∧
+      ∃ v : W(s),
+        (∀ t : ℝ, ⟪lineSobRiesz hs1 (χ j.val.1) t, v⟫_ℂ =
+          ((lineMidBump hδ (t - j.val.2.2.1 - (j'.val.2.2.1 - j.val.2.2.1) / 2) *
+            lineMidDipole (s / 2) (j'.val.2.2.1 - j.val.2.2.1) j.val.2.2.1 t : ℝ) : ℂ)) ∧
+        ⟪lineSobRiesz hs1 (χ j.val.1) j.val.2.2.1,
+          ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v⟫_ℂ = 0 ∧
+        ⟪lineSobRiesz hs1 (χ j.val.1) j'.val.2.2.1,
+          ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v⟫_ℂ = 0 ∧
+        ‖((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val - v‖ ^ 2 ≤
+          (2 * (lineTwoScalar F : ℝ) * besselKernel (s / 2) 0)⁻¹ +
+            (2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ *
+              (Ce * |j'.val.2.2.1 - j.val.2.2.1| *
+                  (2 * (besselKernel (s / 2) 0 -
+                    besselKernel (s / 2) (j'.val.2.2.1 - j.val.2.2.1)))⁻¹ +
+                Cs * (2 * besselKernel (s / 2) 0)⁻¹) ^ 2 := by
+  have hσ : 1 / 2 < s / 2 := by linarith
+  obtain ⟨Ce, Cs, hCe, hCs, hC⟩ := lineMidTail_bounds hσ hδ
+  exact ⟨Ce, Cs, hCe, hCs, lineMid_lift_of_tail a hα hI hs hs1 hs3 χ hχ x f hb hδ hCe hCs hC⟩
 
 
 /-- The dipole is one at `γ`. -/

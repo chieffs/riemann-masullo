@@ -18,6 +18,8 @@ set_option maxSynthPendingDepth 3
 * `lineMidTail_bounds`: the `H²` bound on the cut-off tail of a Bessel dipole and a Bessel pair,
   `‖ψ‖² + 2‖ψ'‖² + ‖ψ''‖² ≤ (|A| Ce |h| + |B| Cs)²`, used by `Sec4b_LineMid` for the spacing
   obstruction of #7406 at width zero and order `2 < s < 3`.
+* `lineMidTail_bounds_uniform`: the same for radii `δ ∈ (0, 1]`, with `Ce δ⁻⁵` and `Cs δ⁻⁵` for
+  constants `Ce, Cs` that do not depend on `δ`, used by `Sec4b_LineMidUniform`.
 -/
 
 @[expose] public noncomputable section
@@ -861,5 +863,233 @@ theorem lineMidTail_bounds {σ δ : ℝ} (h0 : 1 / 2 < σ) (hδ : 0 < δ) :
       linear_combination (-(4 * W ^ 2 * (|A| * |h| + 2 * |B|) ^ 2)) * hsq
 
 end Cutoff
+
+/-! ## Explicit dependence on the radius
+
+The bounds of `besselKernel_deriv_bounds` on `|y| ≥ δ/8` and of `lineMidTail_bounds`, with the
+dependence on the radius `δ ∈ (0, 1]` explicit, for the near-constancy with a free isolation
+radius of #7406 (`Sec4b_LineMidUniform`). -/
+
+section Uniform
+
+/-- `K(c) ≤ 521 / c³` for `0 < c ≤ 1`. -/
+private theorem heatPolyBound_le {c : ℝ} (hc : 0 < c) (hc1 : c ≤ 1) :
+    heatPolyBound c ≤ 521 / c ^ 3 := by
+  unfold heatPolyBound
+  have e : 1 + 4 / c + 36 / c ^ 2 + 480 / c ^ 3 = (c ^ 3 + 4 * c ^ 2 + 36 * c + 480) / c ^ 3 := by
+    field_simp
+  rw [e]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  nlinarith [pow_le_one₀ hc.le hc1 (n := 2), pow_le_one₀ hc.le hc1 (n := 3)]
+
+/-- The integral `∫₀^∞ r^{σ-1} e^{-r/2} √(π/r) dr` of the bound of the subordination integrand. -/
+private def besselIB (σ : ℝ) : ℝ :=
+  ∫ r in Ioi (0 : ℝ), r ^ (σ - 1) * Real.exp (-(1 / 2 * r)) * Real.sqrt (Real.pi / r)
+
+private theorem besselIB_nonneg (σ : ℝ) : 0 ≤ besselIB σ :=
+  setIntegral_nonneg measurableSet_Ioi fun r hr ↦ by
+    have : 0 < r := hr
+    positivity
+
+/-- The subordination integrals are at most `Γ(σ)⁻¹ K(c) I_σ e^{-|x|/2}` for `|x| ≥ c > 0`. -/
+private theorem abs_besselDeriv_le {σ c x : ℝ} (hσ : 1 / 2 < σ) (hc : 0 < c) (hx : c ≤ |x|)
+    {l : ℕ} (hl : l ≤ 3) :
+    |besselDeriv σ l x| ≤
+      (Real.Gamma σ)⁻¹ * (heatPolyBound c * besselIB σ) * Real.exp (-|x| / 2) := by
+  have hG : 0 < Real.Gamma σ := Real.Gamma_pos_of_pos (by linarith)
+  have hb := integrableOn_rpow_mul_exp_mul_sqrt_aux hσ (by norm_num : (0 : ℝ) < 1 / 2)
+  unfold besselDeriv
+  rw [abs_mul, abs_of_pos (inv_pos.mpr hG), mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hG.le)
+  calc |∫ r in Ioi (0 : ℝ), besselDerivIntegrand σ l x r|
+      ≤ ∫ r in Ioi (0 : ℝ), heatPolyBound c *
+          (r ^ (σ - 1) * Real.exp (-(1 / 2 * r)) * Real.sqrt (Real.pi / r)) *
+            Real.exp (-|x| / 2) := by
+        rw [← Real.norm_eq_abs]
+        refine norm_integral_le_of_norm_le ((hb.const_mul _).mul_const _) ?_
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
+        rw [Real.norm_eq_abs]
+        exact abs_besselDerivIntegrand_le hc hx hr hl
+    _ = _ := by rw [integral_mul_const, integral_const_mul, besselIB]
+
+/-- The Bessel kernel facts used for the cut-off at radius `δ ≤ 1`, with the size of the
+derivatives explicit in `δ`: on `|y| ≥ δ/8` the kernel is `C²`, the subordination integrals
+`k₁, k₂, k₃` are its first three derivatives there, and all four are at most
+`K₀ δ⁻³ e^{-|y|/2}`. The explicit form of `besselKernel_deriv_bounds` at `x₀ = δ/16`. -/
+private theorem besselKernel_cutoff_facts_uniform {σ : ℝ} (h0 : 1 / 2 < σ) :
+    ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∀ δ : ℝ, 0 < δ → δ ≤ 1 →
+      (∀ y, δ / 8 ≤ |y| → ContDiffAt ℝ 2 (besselKernel σ) y) ∧
+      (∀ y, δ / 8 ≤ |y| → HasDerivAt (besselKernel σ) (besselDeriv σ 1 y) y) ∧
+      (∀ y, δ / 8 ≤ |y| → HasDerivAt (besselDeriv σ 1) (besselDeriv σ 2 y) y) ∧
+      (∀ y, δ / 8 ≤ |y| → HasDerivAt (besselDeriv σ 2) (besselDeriv σ 3 y) y) ∧
+      (∀ l ≤ 3, ∀ y, δ / 8 ≤ |y| → |besselDeriv σ l y| ≤ K₀ / δ ^ 3 * Real.exp (-|y| / 2)) := by
+  have hG : 0 < Real.Gamma σ := Real.Gamma_pos_of_pos (by linarith)
+  have hI := besselIB_nonneg σ
+  refine ⟨(Real.Gamma σ)⁻¹ * (521 * 16 ^ 3 * besselIB σ), by positivity,
+    fun δ hδ hδ1 ↦ ?_⟩
+  have hc : 0 < δ / 16 := by positivity
+  have hlt (y : ℝ) (hy : δ / 8 ≤ |y|) : δ / 16 < |y| := by linarith
+  obtain ⟨κ, hκ⟩ := besselKernel_deriv_bounds h0 hc
+  have hk0 := besselKernel_eq_besselDeriv_zero h0
+  refine ⟨fun y hy ↦ ((hκ y (hlt y hy).le).1).of_le (by norm_num), fun y hy ↦ ?_,
+    fun y hy ↦ hasDerivAt_besselDeriv h0 hc (hlt y hy) (by norm_num),
+    fun y hy ↦ hasDerivAt_besselDeriv h0 hc (hlt y hy) (by norm_num), fun l hl y hy ↦ ?_⟩
+  · rw [hk0]
+    exact hasDerivAt_besselDeriv h0 hc (hlt y hy) (by norm_num)
+  · refine (abs_besselDeriv_le h0 hc (hlt y hy).le hl).trans ?_
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    have hK := heatPolyBound_le hc (by linarith)
+    have e : 521 / (δ / 16) ^ 3 = 521 * 16 ^ 3 / δ ^ 3 := by field_simp
+    rw [e] at hK
+    calc (Real.Gamma σ)⁻¹ * (heatPolyBound (δ / 16) * besselIB σ)
+        ≤ (Real.Gamma σ)⁻¹ * (521 * 16 ^ 3 / δ ^ 3 * besselIB σ) := by gcongr
+      _ = (Real.Gamma σ)⁻¹ * (521 * 16 ^ 3 * besselIB σ) / δ ^ 3 := by ring
+
+/-- The cut-off at radius `δ` is the cut-off at radius one, rescaled. -/
+private theorem lineMidBump_scale {δ : ℝ} (hδ : 0 < δ) (x : ℝ) :
+    lineMidBump hδ x = lineMidBump one_pos (x / δ) := by
+  rw [ContDiffBump.apply, ContDiffBump.apply]
+  simp only [lineMidBump, sub_zero, smul_eq_mul]
+  congr 1
+  · field_simp
+  · field_simp
+
+/-- The first two derivatives of the cut-off at radius `δ ≤ 1` are at most `X δ⁻²`, for one
+`X ≥ 1`. -/
+private theorem exists_lineMidBump_deriv_bound_uniform :
+    ∃ X : ℝ, 1 ≤ X ∧ ∀ δ : ℝ, ∀ hδ : 0 < δ, δ ≤ 1 → ∀ x,
+      |deriv (lineMidBump hδ) x| ≤ X / δ ^ 2 ∧ |deriv (deriv (lineMidBump hδ)) x| ≤ X / δ ^ 2 := by
+  obtain ⟨X, hX1, hX⟩ := exists_lineMidBump_deriv_bound (one_pos : (0 : ℝ) < 1)
+  refine ⟨X, hX1, fun δ hδ hδ1 x ↦ ?_⟩
+  set g : ℝ → ℝ := ⇑(lineMidBump (one_pos : (0 : ℝ) < 1)) with hg
+  have hgC : ContDiff ℝ ∞ g := (lineMidBump one_pos).contDiff
+  have hgd : Differentiable ℝ g := hgC.differentiable (by simp)
+  have hgd' : Differentiable ℝ (deriv g) :=
+    (contDiff_infty_iff_deriv.mp hgC).2.differentiable (by simp)
+  have hfun : (lineMidBump hδ : ℝ → ℝ) = fun y ↦ g (y / δ) := funext (lineMidBump_scale hδ)
+  have hlin (y : ℝ) : HasDerivAt (fun y : ℝ ↦ y / δ) (1 / δ) y := (hasDerivAt_id y).div_const δ
+  have hd1 : deriv (lineMidBump hδ) = fun y ↦ deriv g (y / δ) * (1 / δ) := by
+    rw [hfun]
+    funext y
+    exact ((hgd (y / δ)).hasDerivAt.comp y (hlin y)).deriv
+  have hd2 : deriv (deriv (lineMidBump hδ)) =
+      fun y ↦ deriv (deriv g) (y / δ) * (1 / δ) * (1 / δ) := by
+    rw [hd1]
+    funext y
+    exact (((hgd' (y / δ)).hasDerivAt.comp y (hlin y)).mul_const (1 / δ)).deriv
+  have hδ2 : 1 / δ ≤ 1 / δ ^ 2 := by
+    apply one_div_le_one_div_of_le (by positivity)
+    nlinarith
+  have hX0 : 0 ≤ X := by linarith
+  have e : X / δ ^ 2 = X * (1 / δ ^ 2) := by ring
+  rw [hd2, hd1, e]
+  constructor
+  · simp only
+    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 1 / δ)]
+    exact mul_le_mul (hX (x / δ)).1 hδ2 (by positivity) hX0
+  · simp only
+    rw [abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 1 / δ), mul_assoc,
+      show 1 / δ * (1 / δ) = 1 / δ ^ 2 by ring]
+    exact mul_le_mul_of_nonneg_right (hX (x / δ)).2 (by positivity)
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the cut-off tails of the proof of the bound at width
+zero and `2 < s ≤ 3`). The `H²` bound on the cut-off tails of `lineMidTail_bounds`, with the
+dependence on the radius `δ ∈ (0, 1]` explicit: there are `Ce, Cs`, depending on `σ` only, such
+that for `0 < |h| ≤ δ/4`, every `γ` and all real `A, B`, the tail
+`ψ = lineMidTail σ hδ h A B γ` is `C²`, its derivatives of order `≤ 2` are in `L¹ ∩ L²`, and
+`‖ψ‖² + 2‖ψ'‖² + ‖ψ''‖² ≤ (|A| Ce δ⁻⁵ |h| + |B| Cs δ⁻⁵)²`.
+Reconstruction: `lineMidTail_bounds` (#7899) with a free isolation radius. The derivatives of the
+cut-off scale like `δ⁻ʲ`, `j ≤ 2` (`lineMidBump hδ x = lineMidBump 1 (x/δ)`), and the first
+three derivatives of the Bessel kernel on `|y| ≥ δ/8` are at most `K₀ δ⁻³ e^{-|y|/2}` (the bound
+`1 + 4/c + 36/c² + 480/c³ ≤ 521 c⁻³` of the subordination integrand at `c = δ/16`). -/
+theorem lineMidTail_bounds_uniform {σ : ℝ} (h0 : 1 / 2 < σ) :
+    ∃ Ce Cs : ℝ, 0 ≤ Ce ∧ 0 ≤ Cs ∧ ∀ δ : ℝ, ∀ hδ : 0 < δ, δ ≤ 1 →
+      ∀ h A B γ : ℝ, 0 < |h| → |h| ≤ δ / 4 →
+      ContDiff ℝ 2 (lineMidTail σ hδ h A B γ) ∧
+      (∀ l ≤ 2, Integrable (iteratedDeriv l (lineMidTail σ hδ h A B γ))) ∧
+      (∀ l ≤ 2, MemLp (iteratedDeriv l (lineMidTail σ hδ h A B γ)) 2) ∧
+      (∫ t, ‖lineMidTail σ hδ h A B γ t‖ ^ 2) +
+          2 * (∫ t, ‖deriv (lineMidTail σ hδ h A B γ) t‖ ^ 2) +
+          (∫ t, ‖iteratedDeriv 2 (lineMidTail σ hδ h A B γ) t‖ ^ 2) ≤
+        (|A| * (Ce / δ ^ 5) * |h| + |B| * (Cs / δ ^ 5)) ^ 2 := by
+  obtain ⟨K₀, hK₀, hfacts⟩ := besselKernel_cutoff_facts_uniform h0
+  obtain ⟨X, hX1, hX⟩ := exists_lineMidBump_deriv_bound_uniform
+  set IE := ∫ t : ℝ, Real.exp (-|t| / 2) with hIE
+  have hIE0 : 0 ≤ IE := integral_nonneg fun t ↦ (Real.exp_pos _).le
+  set W₀ := 4 * X * (K₀ * Real.exp (1 / 8)) with hW₀
+  have hW₀0 : 0 ≤ W₀ := by
+    have : 0 ≤ X := by linarith
+    positivity
+  refine ⟨2 * Real.sqrt IE * W₀, 2 * (2 * Real.sqrt IE * W₀), by positivity, by positivity,
+    fun δ hδ hδ1 h A B γ _ hh ↦ ?_⟩
+  obtain ⟨hkC, hd0, hd1, hd2, hkB⟩ := hfacts δ hδ hδ1
+  have hβC : ContDiff ℝ ∞ (lineMidBump hδ) := (lineMidBump hδ).contDiff
+  have hβd : Differentiable ℝ (lineMidBump hδ) := hβC.differentiable (by simp)
+  have hβd' : Differentiable ℝ (deriv (lineMidBump hδ)) :=
+    (contDiff_infty_iff_deriv.mp hβC).2.differentiable (by simp)
+  have hδ2 : δ ^ 2 ≤ 1 := pow_le_one₀ hδ.le hδ1
+  have hXδ : 1 ≤ X / δ ^ 2 := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith
+  have hκ0 : 0 ≤ K₀ / δ ^ 3 := by positivity
+  have hk0 := besselKernel_eq_besselDeriv_zero h0
+  obtain ⟨hC, hD⟩ := cutoffTail_deriv_le (ψ := lineMidTail σ hδ h A B γ) (k := besselKernel σ)
+    (k1 := besselDeriv σ 1) (k2 := besselDeriv σ 2) (k3 := besselDeriv σ 3)
+    (β := lineMidBump hδ) (A := A) (B := B) hκ0 hXδ hh hkC hd0 hd1 hd2
+    (fun y hy ↦ by have := hkB 0 (by norm_num) y hy; rwa [← hk0] at this)
+    (fun y hy ↦ hkB 1 (by norm_num) y hy) (fun y hy ↦ hkB 2 (by norm_num) y hy)
+    (fun y hy ↦ hkB 3 le_rfl y hy)
+    (hβC.of_le (by simp)) (fun x ↦ (hβd x).hasDerivAt) (fun x ↦ (hβd' x).hasDerivAt)
+    (fun x ↦ ⟨(lineMidBump hδ).nonneg, (lineMidBump hδ).le_one⟩) (hX δ hδ hδ1)
+    (fun x hx ↦ lineMidBump_inner hδ hx) (fun t ↦ rfl)
+  set W := 4 * (X / δ ^ 2) * (K₀ / δ ^ 3 * Real.exp (δ / 8)) with hW
+  have hW0 : 0 ≤ W := by
+    have : 0 ≤ X := by linarith
+    positivity
+  have hWle : W ≤ W₀ / δ ^ 5 := by
+    have he : Real.exp (δ / 8) ≤ Real.exp (1 / 8) := Real.exp_le_exp.mpr (by linarith)
+    have : 0 ≤ X := by linarith
+    calc W = 4 * X * (K₀ * Real.exp (δ / 8)) / δ ^ 5 := by rw [hW]; field_simp
+      _ ≤ 4 * X * (K₀ * Real.exp (1 / 8)) / δ ^ 5 := by gcongr
+      _ = W₀ / δ ^ 5 := by rw [hW₀]
+  set M := W * (|A| * |h| + 2 * |B|) with hM
+  have hall : ∀ l ≤ 2, Integrable (iteratedDeriv l (lineMidTail σ hδ h A B γ)) ∧
+      MemLp (iteratedDeriv l (lineMidTail σ hδ h A B γ)) 2 ∧
+      ∫ t, ‖iteratedDeriv l (lineMidTail σ hδ h A B γ) t‖ ^ 2 ≤ M ^ 2 * IE := by
+    intro l hl
+    obtain ⟨φ, heq, hφ⟩ := hD l hl
+    refine integrable_memLp_of_le_exp (hC.continuous_iteratedDeriv l (by exact_mod_cast hl))
+      (γ := γ) fun t ↦ ?_
+    simp only [heq, Complex.norm_real, Real.norm_eq_abs]
+    refine (hφ t).trans (le_of_eq ?_)
+    rw [hM, hW]
+    ring
+  refine ⟨hC, fun l hl ↦ (hall l hl).1, fun l hl ↦ (hall l hl).2.1, ?_⟩
+  have i0 := (hall 0 (by norm_num)).2.2
+  have i1 := (hall 1 (by norm_num)).2.2
+  have i2 := (hall 2 le_rfl).2.2
+  rw [iteratedDeriv_zero] at i0
+  rw [iteratedDeriv_one] at i1
+  have hsq : Real.sqrt IE ^ 2 = IE := Real.sq_sqrt hIE0
+  have hS0 : 0 ≤ Real.sqrt IE := Real.sqrt_nonneg _
+  calc (∫ t, ‖lineMidTail σ hδ h A B γ t‖ ^ 2) +
+        2 * (∫ t, ‖deriv (lineMidTail σ hδ h A B γ) t‖ ^ 2) +
+        (∫ t, ‖iteratedDeriv 2 (lineMidTail σ hδ h A B γ) t‖ ^ 2)
+      ≤ M ^ 2 * IE + 2 * (M ^ 2 * IE) + M ^ 2 * IE := by linarith
+    _ = (|A| * (2 * Real.sqrt IE * W) * |h| + |B| * (2 * (2 * Real.sqrt IE * W))) ^ 2 := by
+      rw [hM]
+      linear_combination (-(4 * W ^ 2 * (|A| * |h| + 2 * |B|) ^ 2)) * hsq
+    _ ≤ (|A| * (2 * Real.sqrt IE * W₀ / δ ^ 5) * |h| +
+          |B| * (2 * (2 * Real.sqrt IE * W₀) / δ ^ 5)) ^ 2 := by
+      have h1 : 2 * Real.sqrt IE * W ≤ 2 * Real.sqrt IE * W₀ / δ ^ 5 := by
+        rw [mul_div_assoc]
+        exact mul_le_mul_of_nonneg_left hWle (by positivity)
+      have h2 : 2 * (2 * Real.sqrt IE * W) ≤ 2 * (2 * Real.sqrt IE * W₀) / δ ^ 5 := by
+        rw [mul_div_assoc]
+        exact mul_le_mul_of_nonneg_left h1 (by norm_num)
+      apply pow_le_pow_left₀ (by positivity)
+      gcongr
+
+end Uniform
 
 end RiemannMasullo
