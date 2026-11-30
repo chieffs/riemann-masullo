@@ -484,9 +484,10 @@ line `Re = a`. For every test `φ` there are `c > 0` and `N` such that, whenever
 within `ρ ≤ 1` of `γ`, `|γ' - γ| ≥ c ρ^N (1 + |γ| + size)^(-N)`. A pair can be
 super-polynomially close only if a third zero is super-polynomially close too. It is implied by
 `LinePolySep`. With `ρ` fixed (the isolation radius `δ` of
-`Isolated.spectralStripGeometricKernel_blocks_bddAbove_line_mid_flat`) it holds for ζ by
-Littlewood's theorem on gaps; with `ρ` free it is, as far as I know, open even under GRH (both
-*from memory*).
+`Isolated.spectralStripGeometricKernel_blocks_bddAbove_line_mid_flat`) it holds for ζ under the
+Riemann hypothesis, by Littlewood's theorem on gaps. Without it, the third zero that Littlewood's
+theorem provides may lie off the line, which the isolation here does not see. With `ρ` free it
+is, as far as I know, open even under GRH (both *from memory*).
 Reconstruction: The paper does not state this. It is the frozen definition of the scope note
 on #7406 at width zero, with the archimedean size `heckeArchSize` of `Sec4b_LineSeparation`. The
 note derives it for `2 < s ≤ 3`; here it is derived for `2 < s < 3`, and for `s = 3` in
