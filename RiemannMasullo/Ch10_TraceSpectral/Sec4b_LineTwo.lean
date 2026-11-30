@@ -914,10 +914,12 @@ end WindowSum
 
 section LineDecay
 
-/-- The Cauchy estimate on the circles of radius one centred on the imaginary axis: decay of an
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the estimates of the geometric component).
+The Cauchy estimate on the circles of radius one centred on the imaginary axis: decay of an
 entire function on the strip `|Re w| ≤ 1` gives the same decay, up to `2 ^ N`, for the
-derivative of its restriction to the imaginary axis. -/
-private theorem lineTwo_norm_deriv_line_le {f : ℂ → ℂ} (hf : Differentiable ℂ f) {κ K : ℝ}
+derivative of its restriction to the imaginary axis.
+Reconstruction: The paper does not state this; it is the Cauchy estimate for the derivative. -/
+theorem lineTwo_norm_deriv_line_le {f : ℂ → ℂ} (hf : Differentiable ℂ f) {κ K : ℝ}
     {N : ℕ} (hκ : 0 ≤ κ) (hK : ∀ w : ℂ, |w.re| ≤ 1 → (1 + ‖w‖ + κ) ^ N * ‖f w‖ ≤ K) (t : ℝ) :
     ‖deriv (fun u : ℝ ↦ f ((u : ℂ) * Complex.I)) t‖ ≤ 2 ^ N * K / (1 + κ + |t|) ^ N := by
   have hd : HasDerivAt (fun u : ℝ ↦ f ((u : ℂ) * Complex.I))
@@ -1028,11 +1030,14 @@ local notation "C𝔽" => IdeleClassGroup (𝓞 F) F
 local notation "C₁" => (ideleClassNorm F).ker
 local notation "μ𝔽" => ideleClassTamagawaMeasure F
 
-/-- The completed `L`-function of a unitary character has finite order at every point.
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for counting the zeros of the strip).
+The completed `L`-function of a unitary character has finite order at every point.
 A copy of the private
 `spectralStripConvolution_summable_clusterTraceNorms_of_basepointChoice_ne_top` of
-`Sec3_BasepointChoice`. -/
-private theorem lineTwo_order_ne_top (ψ : PontryaginDual C𝔽) (z : ℂ) :
+`Sec3_BasepointChoice`.
+Reconstruction: The paper does not state this; the order at `2` is finite
+(`completedHeckeL_continuation_zeros`), and the plane is connected. -/
+theorem lineTwo_order_ne_top (ψ : PontryaginDual C𝔽) (z : ℂ) :
     meromorphicOrderAt (continuedCompletedHeckeL (F := F) ψ) z ≠ ⊤ := by
   obtain ⟨hΛ, hval⟩ := continuedCompletedHeckeL_spec ψ
   have h2 : meromorphicOrderAt (continuedCompletedHeckeL (F := F) ψ) (2 : ℂ) ≠ ⊤ := fun htop ↦ by
