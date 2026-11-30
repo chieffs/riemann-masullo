@@ -455,8 +455,11 @@ private theorem lineFour_profile_norm_sq {η : PontryaginDual C𝔽} {v : W₄} 
   have hc : (lineTwoScalar F : ℝ) ≠ 0 := lineTwoScalar_pos.ne'
   field_simp
 
-/-- The jet of order `m` at `(0, t)` is the character times `e^{itL} L^m`. -/
-private theorem lineFour_jet_eq (η : PontryaginDual C𝔽) (t : ℝ) (m : ℕ) (g : C𝔽) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the jets on the line). The jet of order `m` of the
+character `η` at the point `0 + it` of the line is `η · e^{itL} · L^m`, where `L` is the log norm.
+Reconstruction: The paper does not state this; it unfolds `spectralZeroJet` at offset zero, as
+`lineTwo_jet_eq` does at order zero. -/
+theorem lineFour_spectralZeroJet_eq (η : PontryaginDual C𝔽) (t : ℝ) (m : ℕ) (g : C𝔽) :
     spectralZeroJet η 0 t m g =
       (η g : ℂ) * Complex.exp (↑(t * L g) * Complex.I) * (L g : ℂ) ^ m := by
   rw [← lineTwo_jet_eq]
@@ -474,7 +477,7 @@ private theorem lineFour_jet_pairing (η : PontryaginDual C𝔽) (t : ℝ) (m : 
     _ = ∫ y, U (L y) * Complex.exp (↑(t * L y) * Complex.I) * (L y : ℂ) ^ m ∂μ𝔽 := by
       refine integral_congr_ae (hv.mono fun y hy ↦ ?_)
       dsimp only at hy ⊢
-      rw [hy, lineFour_jet_eq]
+      rw [hy, lineFour_spectralZeroJet_eq]
       linear_combination (U (L y) * Complex.exp (↑(t * L y) * Complex.I) * (L y : ℂ) ^ m) * hone y
     _ = _ := by
       rw [lineTwo_integral_comp_log (fun τ ↦ U τ * Complex.exp (↑(t * τ) * Complex.I) * (τ : ℂ) ^ m)
@@ -563,7 +566,7 @@ private theorem lineFour_profile_jet_other {η θ : PontryaginDual C𝔽} {v : W
           Complex.exp (↑(t * τ) * Complex.I) * (τ : ℂ) ^ m) (L y) * (θ y : ℂ) ∂μ𝔽 := by
         refine integral_congr_ae (hv.mono fun y hy ↦ ?_)
         dsimp only at hy ⊢
-        rw [hy, lineFour_jet_eq]
+        rw [hy, lineFour_spectralZeroJet_eq]
         ring
     _ = 0 := lineTwo_integral_orthogonal k hk (fun τ ↦ lineFourLogProfile F ψ τ *
           Complex.exp (↑(t * τ) * Complex.I) * (τ : ℂ) ^ m)
@@ -640,8 +643,12 @@ local notation "μ𝔽" => ideleClassTamagawaMeasure F
 local notation "L" => logIdeleClassNorm F
 local notation "W₄" => CompactIntervalSobolev μ𝔽 (logIdeleClassNorm F) (-0) 0 4
 
-/-- At width zero and order four a retained jet has offset zero and order at most one. -/
-private theorem lineFour_jet_data {a : ℝ}
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the jets retained at width zero and order four). Every
+index of `SpectralStripJetIndex χ a 0 4` has offset zero and jet order at most one: on the line
+`α = 0` a zero keeps at most `⌈(4 - 1)/2⌉ = 2` jets.
+Reconstruction: The paper does not state this; it reads off `spectralStripMultiplicity` at the
+boundary of the strip. -/
+theorem lineFour_jetIndex_data {a : ℝ}
     (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual C𝔽)
     (l : SpectralStripJetIndex χ a 0 4) : l.val.2.1 = 0 ∧ l.val.2.2.2 ≤ 1 := by
   obtain ⟨h1, -⟩ := l.mem_strip_order_pos (le_refl (0 : ℝ))
@@ -680,7 +687,7 @@ private theorem lineFour_coord (a : ℝ) (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ
     f l ((globalThetaSobolev F a hI hs).mkQ v) =
       if l.val.1 = ω then (if l.val.2.2.2 = 0 then ψ l.val.2.2.1
         else -Complex.I * deriv ψ l.val.2.2.1) else 0 := by
-  obtain ⟨hl0, hl1⟩ := lineFour_jet_data χ l
+  obtain ⟨hl0, hl1⟩ := lineFour_jetIndex_data χ l
   rw [stripSpacing_functional_apply a hα hI hs χ l (f l) (hf l) v, hl0]
   split_ifs with hω hm
   · rw [hω, hm]
@@ -756,7 +763,7 @@ theorem lineFour_lift_norm_sq_le (a : ℝ) (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
   have hc : 0 < (lineTwoScalar F : ℝ) := lineTwoScalar_pos
   refine ⟨(2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ * max D₀ D₁, by positivity,
     fun j h hh hh1 hsep ↦ ?_⟩
-  obtain ⟨hj0, hj1⟩ := lineFour_jet_data χ j
+  obtain ⟨hj0, hj1⟩ := lineFour_jetIndex_data χ j
   set ω := j.val.1 with hω
   set γ := j.val.2.2.1 with hγ
   -- The competitor profile.
@@ -790,7 +797,7 @@ theorem lineFour_lift_norm_sq_le (a : ℝ) (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
   have hq : (globalThetaSobolev F a hI hs).mkQ v = x j := by
     refine lineMid_eq_of_coords x f hb.1 fun l ↦ ?_
     rw [lineFour_coord a hα hI hs χ hχ f hb.2 l hψ hv]
-    obtain ⟨hl0, hl1⟩ := lineFour_jet_data χ l
+    obtain ⟨hl0, hl1⟩ := lineFour_jetIndex_data χ l
     by_cases hlj : l = j
     · rw [hlj, hb.1.1, ite_eq_left rfl]
       split_ifs with hm
@@ -1392,7 +1399,7 @@ private theorem lineFour_functional_norm_le (a : ℝ) (hα : (0 : ℝ) ≤ 0) (h
         (spectralZeroJet (χ l.val.1) l.val.2.1 l.val.2.2.1 l.val.2.2.2)) :
     ‖Λ.comp (globalThetaSobolev F a hI hs).mkQL‖ ≤
       Real.sqrt ((lineTwoScalar F : ℝ) * Real.pi) := by
-  obtain ⟨hl0, hl1⟩ := lineFour_jet_data χ l
+  obtain ⟨hl0, hl1⟩ := lineFour_jetIndex_data χ l
   set t := l.val.2.2.1
   set m := l.val.2.2.2
   set R : ℝ → ℂ := fun τ ↦ Complex.exp (↑(t * τ) * Complex.I) * (τ : ℂ) ^ m with hR
@@ -1426,7 +1433,7 @@ private theorem lineFour_functional_norm_le (a : ℝ) (hα : (0 : ℝ) ≤ 0) (h
   have heq : ∫ g, y g * spectralZeroJet (χ l.val.1) 0 t m g ∂μ𝔽 =
       ∫ g, y g * (((χ l.val.1) g : ℂ) * R (L g)) ∂μ𝔽 := by
     refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
-    simp only [lineFour_jet_eq, hR]
+    simp only [lineFour_spectralZeroJet_eq, hR]
     ring
   rw [heq]
   refine hpair.trans ?_
@@ -2007,14 +2014,26 @@ end HoleFilling
 
 section Kernel
 
-/-- The weight `(1 + τ²)⁻²`, as a complex function. -/
-private def lineFourWeight (τ : ℝ) : ℂ := ((((1 + τ ^ 2) ^ 2)⁻¹ : ℝ) : ℂ)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Sobolev weight on the frequency line at width zero
+and order four). The weight `(1 + τ²)⁻²`, as a complex function: the inverse of
+`intervalSobolevDensity (-0) 0 4 τ = (1 + τ²)²` (`stripSpacing_line_density_four`).
+Reconstruction: The paper does not use it; the kernels `lineFourKer` are its Fourier integrals. -/
+def lineFourWeight (τ : ℝ) : ℂ := ((((1 + τ ^ 2) ^ 2)⁻¹ : ℝ) : ℂ)
 
-/-- The kernel `k(x) = ∫ (1 + τ²)⁻² e^{ixτ} dτ` and its two derivatives. -/
-private def lineFourKer (j : ℕ) (x : ℝ) : ℂ :=
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Gram kernel of the jets on the line at width zero and
+order four). The kernel `k_j(x) = ∫ (iτ)^j (1 + τ²)⁻² e^{ixτ} dτ`: `k₀` is the Bessel kernel of
+order two, `(π/2) (1 + |x|) e^{-|x|}`, and for `j ≤ 2`, `k_j` is its derivative of order `j`
+(`lineFourKer_hasDerivAt`, `lineFourKer_one`, `lineFourKer_two`).
+Reconstruction: The paper does not use it; at order four the coordinates of the Riesz vectors of
+the jets on the line are these kernels at the differences of the ordinates, up to constant
+factors. -/
+def lineFourKer (j : ℕ) (x : ℝ) : ℂ :=
   ∫ τ : ℝ, (Complex.I * (τ : ℂ)) ^ j * lineFourWeight τ * Complex.exp (↑(x * τ) * Complex.I)
 
-private theorem lineFourWeight_norm_le (j : ℕ) (hj : j ≤ 2) (τ : ℝ) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Sobolev weight at width zero and order four). For
+`j ≤ 2`, `|(iτ)^j (1 + τ²)⁻²| ≤ (1 + τ²)⁻¹`.
+Reconstruction: The paper does not state this; `|τ|^j ≤ 1 + τ²` for `j ≤ 2`. -/
+theorem lineFourWeight_norm_le (j : ℕ) (hj : j ≤ 2) (τ : ℝ) :
     ‖(Complex.I * (τ : ℂ)) ^ j * lineFourWeight τ‖ ≤ (1 + τ ^ 2)⁻¹ := by
   have hp : 0 < 1 + τ ^ 2 := by positivity
   have e : ‖(Complex.I * (τ : ℂ)) ^ j * lineFourWeight τ‖ = |τ| ^ j * ((1 + τ ^ 2) ^ 2)⁻¹ := by
@@ -2031,14 +2050,20 @@ private theorem lineFourWeight_norm_le (j : ℕ) (hj : j ≤ 2) (τ : ℝ) :
         mul_le_mul_of_nonneg_right hτ (by positivity)
     _ = (1 + τ ^ 2)⁻¹ := by field_simp
 
-private theorem lineFourWeight_integrable (j : ℕ) (hj : j ≤ 2) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Sobolev weight at width zero and order four). For
+`j ≤ 2`, `(iτ)^j (1 + τ²)⁻²` is integrable.
+Reconstruction: The paper does not state this; it is dominated by `(1 + τ²)⁻¹`
+(`lineFourWeight_norm_le`). -/
+theorem lineFourWeight_integrable (j : ℕ) (hj : j ≤ 2) :
     Integrable (fun τ : ℝ ↦ (Complex.I * (τ : ℂ)) ^ j * lineFourWeight τ) :=
   integrable_inv_one_add_sq.mono' (by unfold lineFourWeight; fun_prop)
     (ae_of_all _ fun τ ↦ lineFourWeight_norm_le j hj τ)
 
-/-- Differentiation under the integral sign: `(lineFourKer j)' = lineFourKer (j + 1)`, for
-`j ≤ 1`. -/
-private theorem lineFourKer_hasDerivAt (j : ℕ) (hj : j ≤ 1) (x : ℝ) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Gram kernel at width zero and order four). For
+`j ≤ 1`, `lineFourKer j` has derivative `lineFourKer (j + 1)` at every point.
+Reconstruction: The paper does not state this; it is differentiation under the integral sign,
+with the integrable bound `(1 + τ²)⁻¹` (`lineFourWeight_norm_le`). -/
+theorem lineFourKer_hasDerivAt (j : ℕ) (hj : j ≤ 1) (x : ℝ) :
     HasDerivAt (lineFourKer j) (lineFourKer (j + 1) x) x := by
   set H : ℝ → ℂ := fun τ : ℝ ↦ (Complex.I * (τ : ℂ)) ^ j * lineFourWeight τ with hH
   have hHi : Integrable H := lineFourWeight_integrable j (by omega)
@@ -2069,7 +2094,11 @@ private theorem lineFourKer_hasDerivAt (j : ℕ) (hj : j ≤ 1) (x : ℝ) :
     integrable_inv_one_add_sq (ae_of_all _ fun τ y _ ↦ hderiv τ y)
   exact h
 
-private theorem lineFourKer_continuous (j : ℕ) (hj : j ≤ 2) : Continuous (lineFourKer j) := by
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Gram kernel at width zero and order four). For
+`j ≤ 2`, `lineFourKer j` is continuous.
+Reconstruction: The paper does not state this; it is continuity of a parametric integral with
+the integrable bound `(1 + τ²)⁻¹` (`lineFourWeight_norm_le`). -/
+theorem lineFourKer_continuous (j : ℕ) (hj : j ≤ 2) : Continuous (lineFourKer j) := by
   unfold lineFourKer
   refine continuous_of_dominated (bound := fun τ : ℝ ↦ (1 + τ ^ 2)⁻¹)
     (fun y ↦ (lineFourWeight_integrable j hj).aestronglyMeasurable.mul (by fun_prop))
@@ -2094,8 +2123,11 @@ private theorem lineFourKer_zero (x : ℝ) : lineFourKer 0 x = (besselKernel 2 x
   refine integral_congr_ae (ae_of_all _ fun τ ↦ ?_)
   simp only [pow_zero, one_mul, Real.rpow_two]
 
-/-- `k'' = k - π e^{-|x|}`. -/
-private theorem lineFourKer_two (x : ℝ) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Gram kernel at width zero and order four).
+`k₂ = k₀ - π e^{-|x|}`: `lineFourKer 2 x = lineFourKer 0 x - π e^{-|x|}`.
+Reconstruction: The paper does not state this; `(iτ)² (1 + τ²)⁻² = (1 + τ²)⁻² - (1 + τ²)⁻¹`, and
+`∫ (1 + τ²)⁻¹ e^{ixτ} dτ = π e^{-|x|}` (`integral_cexp_mul_inv_one_add_sq`). -/
+theorem lineFourKer_two (x : ℝ) :
     lineFourKer 2 x = lineFourKer 0 x - ((Real.pi * Real.exp (-|x|) : ℝ) : ℂ) := by
   rw [← integral_cexp_mul_inv_one_add_sq x]
   unfold lineFourKer
@@ -2128,8 +2160,11 @@ private theorem lineFour_abs_mul_exp_le (x : ℝ) :
         mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
     _ = 2 * Real.exp (-(2 * (1 / 4)) * |x|) := by rw [mul_assoc, h2]
 
-/-- `k'(x) = -(π/2) x e^{-|x|}`, by parts against `(1 + τ²)⁻¹`. -/
-private theorem lineFourKer_one (x : ℝ) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the Gram kernel at width zero and order four).
+`k₁(x) = -(π/2) x e^{-|x|}`: `lineFourKer 1 x = -(π/2) x e^{-|x|}`.
+Reconstruction: The paper does not state this; `iτ (1 + τ²)⁻² = -(i/2) ((1 + τ²)⁻¹)'`, and an
+integration by parts against `e^{ixτ}` reduces it to `∫ (1 + τ²)⁻¹ e^{ixτ} dτ = π e^{-|x|}`. -/
+theorem lineFourKer_one (x : ℝ) :
     lineFourKer 1 x = -((Real.pi / 2 * x * Real.exp (-|x|) : ℝ) : ℂ) := by
   set h : ℝ → ℂ := fun τ ↦ ((1 : ℂ) + (τ : ℂ) ^ 2)⁻¹ with hh
   have hne (τ : ℝ) : (1 : ℂ) + (τ : ℂ) ^ 2 ≠ 0 := by
@@ -2411,7 +2446,7 @@ private theorem lineFour_jets_vanish_of_orthogonal (η : PontryaginDual C𝔽) {
         ∂μ𝔽 = Complex.I * ∫ y, w y * spectralZeroJet η 0 t 1 y ∂μ𝔽 := by
       rw [← integral_const_mul]
       refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-      simp only [lineFour_jet_eq, pow_one]
+      simp only [lineFour_spectralZeroJet_eq, pow_one]
       have : Complex.exp (↑t * Complex.I * ↑(L y)) = Complex.exp (↑(t * L y) * Complex.I) := by
         congr 1; push_cast; ring
       rw [this]
@@ -2453,7 +2488,7 @@ private theorem lineFour_lift_mem_closure (a : ℝ) (hα : (0 : ℝ) ≤ 0) (hI 
   -- The jets of type `ω` vanish on `Kᗮ`.
   have hω (l : SpectralStripJetIndex χ a 0 4) (hl : l.val.1 = j.val.1) (w : W₄) (hw : w ∈ Kᗮ) :
       f l (N.mkQ w) = 0 := by
-    obtain ⟨hl0, hl1⟩ := lineFour_jet_data χ l
+    obtain ⟨hl0, hl1⟩ := lineFour_jetIndex_data χ l
     rw [stripSpacing_functional_apply a hα hI hs χ l (f l) (hb.2 l) w, hl0, hl]
     exact lineFour_jets_vanish_of_orthogonal (χ j.val.1)
       (fun s ↦ Submodule.inner_right_of_mem_orthogonal (hRK s) hw) _ _ hl1
@@ -2652,7 +2687,7 @@ private theorem lineFour_inner_tendsto (a : ℝ) (hα : (0 : ℝ) ≤ 0) (hI : (
     · rw [hb.1.2.1 j l (Ne.symm hlj), mul_zero]
   have hzero (l : SpectralStripJetIndex χ a 0 4) :
       Tendsto (fun n ↦ f l (N.mkQ (w n))) atTop (𝓝 0) := by
-    obtain ⟨hl0, hl1⟩ := lineFour_jet_data χ l
+    obtain ⟨hl0, hl1⟩ := lineFour_jetIndex_data χ l
     have hcw (n : ℕ) := lineFour_coord a hα hI hs χ hχ f hb.2 l (hadm n) (hw n)
     have hcv (n : ℕ) := lineFour_coord a hα hI hs χ hχ f hb.2 l (hψ n) (hprof n)
     by_cases hl : l.val.1 = j.val.1
@@ -2970,7 +3005,7 @@ theorem lineFour_blocks_bddAbove_of_localized (φ : BruhatCompactSupport C𝔽)
       have hsepj : ∀ l : jets₀(χ), l.val.1 = z.val.1 → l.val.2.2.1 ≠ z.val.2.2 →
           h ≤ |l.val.2.2.1 - z.val.2.2| := by
         intro l hl hlγ
-        obtain ⟨hl0, -⟩ := lineFour_jet_data χ l
+        obtain ⟨hl0, -⟩ := lineFour_jetIndex_data χ l
         have hlz : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ l.val.1))
             (((a + l.val.2.1 : ℝ) : ℂ) + (l.val.2.2.1 : ℂ) * Complex.I) :=
           (l.mem_strip_order_pos (le_refl (0 : ℝ))).2

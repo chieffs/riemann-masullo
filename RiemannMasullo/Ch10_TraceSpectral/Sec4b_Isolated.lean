@@ -11,6 +11,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineThree
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMidUniform
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineRelSep
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourSufficient
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourMultiple
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
@@ -342,29 +343,6 @@ private theorem traceClass_blockSums_tails_of_bddAbove_sum_le
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
     exact (traceClass_blockSums_tails_of_bddAbove_add_le _ _).trans (add_le_add le_rfl ih)
 
-/-- A nuclear operator moves a vector by at most its trace norm times the norm of the vector. -/
-private theorem traceClass_blockSums_tails_of_bddAbove_apply_le
-    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (T : nuclearEndomorphisms H) (x : H) :
-    ‖T.val x‖ ≤ traceNorm T * ‖x‖ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  let φ : StrongDual ℂ H := InnerProductSpace.toDual ℂ H x
-  have hφ : ‖φ‖ = ‖x‖ := (InnerProductSpace.toDual ℂ H).norm_map x
-  let P : H →L[ℂ] H := φ.smulRight x
-  have hP : ‖P‖ = ‖x‖ * ‖x‖ := by rw [ContinuousLinearMap.norm_smulRight_apply, hφ]
-  have hTP : T.val * P = φ.smulRight (T.val x) := by
-    ext y
-    simp [P, map_smul]
-  have h := traceNorm_mul_right_le P T
-  have heq : (⟨T.val * P, mul_mem_nuclearEndomorphisms_right P T⟩ : nuclearEndomorphisms H) =
-      ⟨φ.smulRight (T.val x), smulRight_mem_nuclearEndomorphisms φ _⟩ := Subtype.ext hTP
-  rw [heq, traceNorm_smulRight, hφ, hP] at h
-  have hx0 : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  refine le_of_mul_le_mul_left ?_ hx0
-  calc ‖x‖ * ‖T.val x‖ ≤ ‖x‖ * ‖x‖ * traceNorm T := h
-    _ = ‖x‖ * (traceNorm T * ‖x‖) := by ring
-
 /-- The adjoint of a nuclear operator moves a vector by at most the trace norm times the
 norm of the vector. -/
 private theorem traceClass_blockSums_tails_of_bddAbove_adjoint_apply_le
@@ -474,7 +452,7 @@ private theorem traceClass_blockSums_tails_of_bddAbove_sides
     have : ∑ n ∈ s, (B n).val (b i) = (∑ n ∈ s, B n).val (b i) := by
       rw [Submodule.coe_sum, sum_apply]
     rw [this]
-    exact traceClass_blockSums_tails_of_bddAbove_apply_le (∑ n ∈ s, B n) (b i) |>.trans
+    exact norm_apply_le_traceNorm_mul_norm (∑ n ∈ s, B n) (b i) |>.trans
       (by rw [hb i, mul_one]; exact hB s)
   have hw (i) : Tendsto (fun n ↦ ‖(B n).val.adjoint (b i)‖) atTop (𝓝 0) := by
     refine traceClass_blockSums_tails_of_bddAbove_vectors _ C fun s ↦ ?_
@@ -1858,6 +1836,148 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep (hline : 
   spectralStripGeometricKernel_blocks_bddAbove_line_typeSep a hα hs ha χ eχ e x f hχ he horder hb
     hline (by rw [hfour]; norm_num) hbdd ω
 
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Chunk F of the scope note on #7406, with the hypotheses
+of `spectralStripGeometricKernel_blocks_bddAbove_line_four_holder_spacing`: at width zero and
+Sobolev order four, the open statement `spectralStripGeometricKernel_blocks_bddAbove` for one
+test `ψ` gives the test-relative spacing bound `LineMellinSpacing a χ ψ (1/2)`: there is `C` with
+`|M'(γ)| ≤ C |γ' - γ|^{1/2}` for every pair of distinct zeros `a + iγ`, `a + iγ'` of one angular
+type on the line, where `M` is the Mellin transform of `ψ` on the line. No such bound is known.
+Deviation: This is a consequence of the case `α = 0`, `s = 4` of the open statement of
+Theorem 10.4.3.5(2), which stays open; the hypothesis `hbdd` is that statement's conclusion for
+`ψ`. It takes the hypotheses of the section of `…_line_four_holder_spacing`, which it uses for
+simple zeros; the frozen form `lineFour_lineMellinSpacing_of_blocks_bddAbove` of the scope note
+has no `eχ`, `e`, `he`, `horder`.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472). Simple zeros
+are `…_line_four_holder_spacing` (#7893), pairs of nearest zeros of order at least two are
+`lineFour_multiplePair_spacing`, and `lineMellinSpacing_half_of_simple_of_multiplePair` assembles
+them (both in `Sec4b_LineFourMultiple`). -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_lineMellinSpacing (hline : α = 0)
+    (hfour : s = 4) (ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F))
+    (hbdd : BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+      traceNorm (∑ z ∈ K, geometricBlockOf(ψ, z)))) :
+    LineMellinSpacing a χ ψ (1 / 2) := by
+  have hmem (q : (PontryaginDual (ideleClassNorm F).ker) × ℝ)
+      (hq : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ q.1))
+        (((a : ℝ) : ℂ) + ((q.2 : ℝ) : ℂ) * Complex.I)) :
+      (0 : ℝ) ∈ Icc (-α) α ∧ 0 < order(χ, a, ((q.1, 0, q.2) : _ × ℝ × ℝ)) :=
+    ⟨by rw [hline]; simp, by simpa using hq⟩
+  refine lineMellinSpacing_half_of_simple_of_multiplePair a χ ψ ?_ ?_
+  · obtain ⟨C, hC⟩ := spectralStripGeometricKernel_blocks_bddAbove_line_four_holder_spacing
+      a hα hs ψ ha χ eχ e x f hχ he horder hb hline hfour hbdd
+    refine ⟨C, fun p p' hsame hne h1 hp' ↦ ?_⟩
+    have hp : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p.1))
+        (((a : ℝ) : ℂ) + ((p.2 : ℝ) : ℂ) * Complex.I) := by rw [h1]; exact zero_lt_one
+    let z : zeros(F, χ, a, α) := ⟨(p.1, 0, p.2), hmem p hp⟩
+    let z' : zeros(F, χ, a, α) := ⟨(p'.1, 0, p'.2), hmem p' hp'⟩
+    exact hC z z' hsame (fun h ↦ hne (Prod.ext hsame (congrArg (fun w ↦ w.val.2.2) h)))
+      (by simpa [z] using h1)
+  · obtain ⟨C, hC⟩ := lineFour_multiplePair_spacing a hα hs ψ χ hχ x f hb hline hfour hbdd
+    refine ⟨C, fun p p' hsame hne h2 h2' hnear ↦ ?_⟩
+    have hp : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p.1))
+        (((a : ℝ) : ℂ) + ((p.2 : ℝ) : ℂ) * Complex.I) := lt_of_lt_of_le (by norm_num) h2
+    have hp' : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p'.1))
+        (((a : ℝ) : ℂ) + ((p'.2 : ℝ) : ℂ) * Complex.I) := lt_of_lt_of_le (by norm_num) h2'
+    let z : zeros(F, χ, a, α) := ⟨(p.1, 0, p.2), hmem p hp⟩
+    let z' : zeros(F, χ, a, α) := ⟨(p'.1, 0, p'.2), hmem p' hp'⟩
+    refine hC z z' hsame (fun h ↦ hne (Prod.ext hsame (congrArg (fun w ↦ w.val.2.2) h)))
+      (by simpa [z] using h2) (by simpa [z'] using h2') ?_
+    intro w hw hwz
+    have hw0 : w.val.2.1 = 0 := by
+      have h := mem_Icc.mp w.property.1
+      exact le_antisymm (by linarith [h.2]) (by linarith [h.1])
+    refine hnear (w.val.1, w.val.2.2) hw (fun h ↦ hwz (Subtype.ext ?_)) ?_
+    · have h1 : w.val.1 = p.1 := congrArg Prod.fst h
+      have h2 : w.val.2.2 = p.2 := congrArg Prod.snd h
+      exact Prod.ext h1 (Prod.ext hw0 h2)
+    · have := w.property.2
+      rw [hw0] at this
+      simpa using this
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order four, if the open
+statement holds for every test, with one Markushevich basis, then the zeros of each angular type
+`ω` on the line `Re = a` are polynomially separated: there are `c > 0` and `N` with
+`|γ' - γ| ≥ c (1 + |γ|)^(-N)` for any two distinct zeros `a + iγ`, `a + iγ'` of the completed
+Hecke `L`-function of `χ ω`, simple or not. This extends `…_line_four_typeSep`, which needs the
+zero `a + iγ` to be simple. No such bound is known; for
+`a = 1/2` it is not known for the Riemann zeta function even under the Riemann hypothesis (from
+memory).
+Deviation: This is a consequence of the case `α = 0`, `s = 4` of the open statement of
+Theorem 10.4.3.5(2), for every test, which stays open; the hypothesis `hbdd` is that statement's
+conclusion for every test.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472). For each test,
+`spectralStripGeometricKernel_blocks_bddAbove_line_four_lineMellinSpacing` gives
+`|M'(γ)| ≤ C |γ' - γ|^{1/2}` at every pair of zeros, and `lineTypeSep_of_forall_spacing` turns a
+bound of this form for every test into polynomial separation. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep_all (hline : α = 0)
+    (hfour : s = 4)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦ traceNorm (∑ z ∈ K, geometricBlockOf(ψ, z))))
+    (ω : PontryaginDual (ideleClassNorm F).ker) :
+    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ γ γ' : ℝ, γ' ≠ γ →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ ω)) ((a : ℂ) + (γ : ℂ) * Complex.I) →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ ω)) ((a : ℂ) + (γ' : ℂ) * Complex.I) →
+      c ≤ |γ' - γ| * (1 + |γ|) ^ N := by
+  obtain ⟨c, hc, N, hN⟩ := lineTypeSep_of_forall_spacing a χ (θ := 1 / 2) (by norm_num)
+    (fun _ _ ↦ True) (fun ψ ↦ (spectralStripGeometricKernel_blocks_bddAbove_line_four_lineMellinSpacing
+      a hα hs ha χ eχ e x f hχ he horder hb hline hfour ψ (hbdd ψ)).imp
+        fun _ hC p p' h1 h2 h3 h4 _ ↦ hC p p' h1 h2 h3 h4) ω
+  exact ⟨c, hc, N, fun γ γ' hne h h' ↦ hN γ γ' hne h h' trivial⟩
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order four, if the open
+statement holds for every test, with one Markushevich basis, then every test `φ₀` that sees only
+finitely many angular types satisfies the clause of the named statement `LinePolySep` at every
+pair of distinct zeros: there are `c > 0` and `N` with
+`|γ' - γ| ≥ c (1 + |γ| + heckeArchSize (χ ω))^(-N)` for any two distinct zeros `a + iγ`,
+`a + iγ'` of a type `ω` that `φ₀` sees. This extends `…_line_polySep_of_finite` at `s = 4`, which
+needs the zero `a + iγ` to be simple. No such bound is known.
+Deviation: This is a consequence of the case `α = 0`, `s = 4` of the open statement of
+Theorem 10.4.3.5(2), for every test, which stays open. For a test that sees infinitely many
+angular types the conclusion is not proved (`Sec4b_LineSeparation`).
+Reconstruction: As `spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep_all`, with
+`linePolySep_test_of_forall_spacing` in place of `lineTypeSep_of_forall_spacing`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite (hline : α = 0)
+    (hfour : s = 4)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦ traceNorm (∑ z ∈ K, geometricBlockOf(ψ, z))))
+    (φ₀ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F))
+    (hfin : {ω : PontryaginDual (ideleClassNorm F).ker | ∃ w : ℂ,
+      (∫ g : IdeleClassGroup (𝓞 F) F, φ₀.val g * ideleClassNormTwist (χ ω) w g
+        ∂ideleClassTamagawaMeasure F) ≠ 0}.Finite) :
+    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ p p' : PontryaginDual (ideleClassNorm F).ker × ℝ,
+      p'.1 = p.1 → p' ≠ p →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p.1)) ((a : ℂ) + (p.2 : ℂ) * Complex.I) →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p'.1)) ((a : ℂ) + (p'.2 : ℂ) * Complex.I) →
+      (∃ w : ℂ, (∫ g : IdeleClassGroup (𝓞 F) F, φ₀.val g * ideleClassNormTwist (χ p.1) w g
+        ∂ideleClassTamagawaMeasure F) ≠ 0) →
+      c ≤ |p'.2 - p.2| * (1 + |p.2| + heckeArchSize (χ p.1)) ^ N := by
+  obtain ⟨c, hc, N, hN⟩ := linePolySep_test_of_forall_spacing a χ (θ := 1 / 2) (by norm_num)
+    (fun _ _ ↦ True) (fun ψ ↦ (spectralStripGeometricKernel_blocks_bddAbove_line_four_lineMellinSpacing
+      a hα hs ha χ eχ e x f hχ he horder hb hline hfour ψ (hbdd ψ)).imp
+        fun _ hC p p' h1 h2 h3 h4 _ ↦ hC p p' h1 h2 h3 h4) φ₀ hfin
+  exact ⟨c, hc, N, fun p p' h1 h2 h3 h4 h5 ↦ hN p p' h1 h2 h3 h4 trivial h5⟩
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order four, if the open
+statement holds for every test, with one Markushevich basis, and every test sees only finitely
+many angular types, then the zeros on the line `Re = a` are polynomially separated: the named
+statement `LinePolySep a χ` (S₁) holds.
+Deviation: This is a consequence of the case `α = 0`, `s = 4` of the open statement of
+Theorem 10.4.3.5(2), for every test, which stays open, under the extra hypothesis `hfin`;
+without it the step from the spacing bounds to separation needs a test that sees infinitely many
+types (`Sec4b_LineSeparation`).
+Reconstruction: `spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite` for
+each test. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep (hline : α = 0)
+    (hfour : s = 4)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦ traceNorm (∑ z ∈ K, geometricBlockOf(ψ, z))))
+    (hfin : ∀ φ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      {ω : PontryaginDual (ideleClassNorm F).ker | ∃ w : ℂ,
+        (∫ g : IdeleClassGroup (𝓞 F) F, φ.val g * ideleClassNormTwist (χ ω) w g
+          ∂ideleClassTamagawaMeasure F) ≠ 0}.Finite) :
+    LinePolySep a χ := fun φ₀ ↦
+  spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite a hα hs ha χ eχ e x f hχ
+    he horder hb hline hfour hbdd φ₀ (hfin φ₀)
+
 /-- Paper: Theorem 10.4.3.5(2), p. 472. At width zero and Sobolev order four, for a basepoint
 choice `χ` trivial on the image of a norm section `τ`, the open statement
 `spectralStripGeometricKernel_blocks_bddAbove` for every test lies between two statements about
@@ -1868,14 +1988,17 @@ the zeros on the line `Re = a`:
 * it implies, for every test, that the zeros of each angular type `ω` are polynomially separated
   from its simple zeros: `|γ' - γ| ≥ c (1 + |γ|)^(-N)` when `a + iγ` is a simple zero and
   `a + iγ'` another zero of the type (`spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep`).
-For an equivalence the second conclusion would have to give S₁, and two steps are missing.
-Chunk D of the scope note on #7406, the bound at pairs of zeros that are both multiple (at
-`s = 4` each keeps two jets), is not proved: the Rolle argument behind the second conclusion
-needs a simple member. The multi-type step, from constants for each angular type to one bound
-`c (1 + |γ| + heckeArchSize (χ ω))^(-N)` over all the types a test sees, is proved only for a
-test that sees finitely many types (`spectralStripGeometricKernel_blocks_bddAbove_line_polySep_of_finite`);
-for infinitely many types it needs a test that sees all the failing types at once, and that such
-a series is a test is not in Lean (`Sec4b_LineSeparation`).
+The second conclusion holds for every pair of distinct zeros of the type, simple or not
+(`spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep_all`, through chunk D of the
+scope note on #7406, `lineFour_multiplePair_spacing` of `Sec4b_LineFourMultiple`). For an
+equivalence the open statement for every test would have to give S₁, and what remains is only
+the step across angular types for one test: from constants for each angular type to one bound
+`c (1 + |γ| + heckeArchSize (χ ω))^(-N)` over all the types the test sees. It is proved for a
+test that sees finitely many types
+(`spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite`, and
+`spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep` when every test does); for
+a test that sees infinitely many types it needs a test that sees all the failing types at once,
+and that such a series is a test is not in Lean (`Sec4b_LineSeparation`).
 Deviation: Both parts concern the open statement, which keeps its `sorry`: the first proves its
 conclusion from `LinePolySep a χ`, and the second takes its conclusion for every test as the
 hypothesis.
