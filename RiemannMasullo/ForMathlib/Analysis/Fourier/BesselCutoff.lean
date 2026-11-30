@@ -420,6 +420,20 @@ def lineMidTail (σ : ℝ) {δ : ℝ} (hδ : 0 < δ) (h A B γ : ℝ) (t : ℝ) 
     (A * (besselKernel σ (t - γ) - besselKernel σ (t - γ - h)) +
       B * (besselKernel σ (t - γ) + besselKernel σ (t - γ - h))) : ℝ) : ℂ)
 
+/-- The tail of a combination of a Bessel dipole and a Bessel pair outside a general cutoff: for
+an outer cutoff `w` (zero near the pair, one far from it),
+`t ↦ w(t - γ - h/2) (A d_h(t) + B e_h(t))`, with `d_h = k(· - γ) - k(· - γ - h)` and
+`e_h = k(· - γ) + k(· - γ - h)`, as a complex function. `lineMidTail` is the case
+`w = 1 - lineMidBump hδ` (`lineMidTail_eq_besselCutoffTail`). -/
+def besselCutoffTail (σ : ℝ) (w : ℝ → ℝ) (h A B γ : ℝ) (t : ℝ) : ℂ :=
+  ((w (t - γ - h / 2) *
+    (A * (besselKernel σ (t - γ) - besselKernel σ (t - γ - h)) +
+      B * (besselKernel σ (t - γ) + besselKernel σ (t - γ - h))) : ℝ) : ℂ)
+
+/-- `lineMidTail` is the tail outside the outer cutoff `1 - lineMidBump hδ`. -/
+theorem lineMidTail_eq_besselCutoffTail (σ : ℝ) {δ : ℝ} (hδ : 0 < δ) (h A B γ : ℝ) :
+    lineMidTail σ hδ h A B γ = besselCutoffTail σ (fun x ↦ 1 - lineMidBump hδ x) h A B γ := rfl
+
 /-- The cutoff is one within `|h|/2 + δ/8` of the midpoint `h/2`, for `|h| ≤ δ/4`. -/
 theorem lineMidBump_eq_one {δ : ℝ} (hδ : 0 < δ) {h t : ℝ} (hh : |h| ≤ δ / 4)
     (ht : |t - h / 2| ≤ |h| / 2 + δ / 8) : lineMidBump hδ (t - h / 2) = 1 := by
@@ -475,7 +489,7 @@ private theorem exists_lineMidBump_deriv_bound {δ : ℝ} (hδ : 0 < δ) :
 three iterated derivatives are differentiable with the next one as derivative, and its first
 four iterated derivatives are at most `κ e^{-|y|/2}`. From `besselKernel_deriv_bounds` at
 `x₀ = δ/16`, which gives `C³` on the open set `|y| > δ/16`. -/
-private theorem besselKernel_cutoff_facts {σ δ : ℝ} (h0 : 1 / 2 < σ) (hδ : 0 < δ) :
+theorem besselKernel_cutoff_facts {σ δ : ℝ} (h0 : 1 / 2 < σ) (hδ : 0 < δ) :
     ∃ κ : ℝ, 0 ≤ κ ∧
       (∀ y, δ / 8 ≤ |y| → ContDiffAt ℝ 3 (besselKernel σ) y) ∧
       (∀ j < 3, ∀ y, δ / 8 ≤ |y| → HasDerivAt (iteratedDeriv j (besselKernel σ))
@@ -1090,6 +1104,454 @@ theorem lineMidTail_bounds_uniform {σ : ℝ} (h0 : 1 / 2 < σ) :
       apply pow_le_pow_left₀ (by positivity)
       gcongr
 
+/-- The `H²` bound on the tail outside a general outer cutoff `w` (`besselCutoffTail`), with the
+constants explicit in the radius `δ ∈ (0, 1]` of the region where `w` vanishes and in a bound
+`X ≥ 1` of its first two derivatives: there is `K`, depending on `σ` only, such that if `w` is
+`C²`, takes values in `[0, 1]`, has `|w'|, |w''| ≤ X` and vanishes with its first two
+derivatives on `|x| < δ/4`, then for `|h| ≤ δ/4` the tail is `C²`, its derivatives of order
+`≤ 2` are in `L¹ ∩ L²`, and `‖ψ‖² + 2‖ψ'‖² + ‖ψ''‖² ≤ (K X δ⁻³ (|A| |h| + 2 |B|))²`. The proof is
+that of `lineMidTail_bounds_uniform` with `β = 1 - w`. -/
+theorem besselCutoffTail_bounds {σ : ℝ} (h0 : 1 / 2 < σ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (δ X : ℝ) (w : ℝ → ℝ), 0 < δ → δ ≤ 1 → 1 ≤ X → ContDiff ℝ 2 w →
+      (∀ x, 0 ≤ w x ∧ w x ≤ 1) → (∀ x, |deriv w x| ≤ X ∧ |deriv (deriv w) x| ≤ X) →
+      (∀ x, |x| < δ / 4 → w x = 0 ∧ deriv w x = 0 ∧ deriv (deriv w) x = 0) →
+      ∀ h A B γ : ℝ, |h| ≤ δ / 4 →
+      ContDiff ℝ 2 (besselCutoffTail σ w h A B γ) ∧
+      (∀ l ≤ 2, Integrable (iteratedDeriv l (besselCutoffTail σ w h A B γ))) ∧
+      (∀ l ≤ 2, MemLp (iteratedDeriv l (besselCutoffTail σ w h A B γ)) 2) ∧
+      (∫ t, ‖besselCutoffTail σ w h A B γ t‖ ^ 2) +
+          2 * (∫ t, ‖deriv (besselCutoffTail σ w h A B γ) t‖ ^ 2) +
+          (∫ t, ‖iteratedDeriv 2 (besselCutoffTail σ w h A B γ) t‖ ^ 2) ≤
+        (K * X / δ ^ 3 * (|A| * |h| + 2 * |B|)) ^ 2 := by
+  obtain ⟨K₀, hK₀, hfacts⟩ := besselKernel_cutoff_facts_uniform h0
+  set IE := ∫ t : ℝ, Real.exp (-|t| / 2) with hIE
+  have hIE0 : 0 ≤ IE := integral_nonneg fun t ↦ (Real.exp_pos _).le
+  refine ⟨2 * Real.sqrt IE * (4 * (K₀ * Real.exp (1 / 8))), by positivity,
+    fun δ X w hδ hδ1 hX1 hwC hw01 hwX hwin h A B γ hh ↦ ?_⟩
+  obtain ⟨hkC, hd0, hd1, hd2, hkB⟩ := hfacts δ hδ hδ1
+  have hk0 := besselKernel_eq_besselDeriv_zero h0
+  set β : ℝ → ℝ := fun x ↦ 1 - w x with hβ
+  have hwd : Differentiable ℝ w := hwC.differentiable (by simp)
+  have hwd' : Differentiable ℝ (deriv w) :=
+    ((contDiff_succ_iff_deriv.mp (show ContDiff ℝ (1 + 1) w from hwC)).2.2).differentiable
+      (by simp)
+  have hβd (x : ℝ) : HasDerivAt β (-deriv w x) x := ((hwd x).hasDerivAt).const_sub 1
+  have hβd1 : deriv β = fun x ↦ -deriv w x := funext fun x ↦ (hβd x).deriv
+  have hβd2 (x : ℝ) : HasDerivAt (deriv β) (-deriv (deriv w) x) x := by
+    rw [hβd1]; exact ((hwd' x).hasDerivAt).neg
+  have hβdd : deriv (deriv β) = fun x ↦ -deriv (deriv w) x := funext fun x ↦ (hβd2 x).deriv
+  have hκ0 : 0 ≤ K₀ / δ ^ 3 := by positivity
+  obtain ⟨hC, hD⟩ := cutoffTail_deriv_le (ψ := besselCutoffTail σ w h A B γ)
+    (k := besselKernel σ) (k1 := besselDeriv σ 1) (k2 := besselDeriv σ 2) (k3 := besselDeriv σ 3)
+    (β := β) (A := A) (B := B) (γ := γ) hκ0 hX1 hh hkC hd0 hd1 hd2
+    (fun y hy ↦ by have := hkB 0 (by norm_num) y hy; rwa [← hk0] at this)
+    (fun y hy ↦ hkB 1 (by norm_num) y hy) (fun y hy ↦ hkB 2 (by norm_num) y hy)
+    (fun y hy ↦ hkB 3 le_rfl y hy)
+    (contDiff_const.sub hwC) (fun x ↦ by rw [hβd1]; exact hβd x)
+    (fun x ↦ by rw [hβdd]; exact hβd2 x)
+    (fun x ↦ ⟨by simp only [hβ]; linarith [(hw01 x).2], by simp only [hβ]; linarith [(hw01 x).1]⟩)
+    (fun x ↦ by rw [hβdd, hβd1]; simp only [abs_neg]; exact hwX x)
+    (fun x hx ↦ by
+      obtain ⟨e0, e1, e2⟩ := hwin x hx
+      refine ⟨by simp only [hβ, e0, sub_zero], by rw [hβd1]; simp [e1], by rw [hβdd]; simp [e2]⟩)
+    (fun t ↦ by simp only [besselCutoffTail, hβ, sub_sub_cancel])
+  set M := 4 * X * (K₀ / δ ^ 3 * Real.exp (1 / 8) * (|A| * |h| + 2 * |B|)) with hM
+  have hall : ∀ l ≤ 2, Integrable (iteratedDeriv l (besselCutoffTail σ w h A B γ)) ∧
+      MemLp (iteratedDeriv l (besselCutoffTail σ w h A B γ)) 2 ∧
+      ∫ t, ‖iteratedDeriv l (besselCutoffTail σ w h A B γ) t‖ ^ 2 ≤ M ^ 2 * IE := by
+    intro l hl
+    obtain ⟨φ, heq, hφ⟩ := hD l hl
+    refine integrable_memLp_of_le_exp (hC.continuous_iteratedDeriv l (by exact_mod_cast hl))
+      (γ := γ) fun t ↦ ?_
+    simp only [heq, Complex.norm_real, Real.norm_eq_abs]
+    refine (hφ t).trans ?_
+    rw [hM]
+    have hX0 : 0 ≤ X := by linarith
+    gcongr
+  refine ⟨hC, fun l hl ↦ (hall l hl).1, fun l hl ↦ (hall l hl).2.1, ?_⟩
+  have i0 := (hall 0 (by norm_num)).2.2
+  have i1 := (hall 1 (by norm_num)).2.2
+  have i2 := (hall 2 le_rfl).2.2
+  rw [iteratedDeriv_zero] at i0
+  rw [iteratedDeriv_one] at i1
+  have hsq : Real.sqrt IE ^ 2 = IE := Real.sq_sqrt hIE0
+  calc (∫ t, ‖besselCutoffTail σ w h A B γ t‖ ^ 2) +
+        2 * (∫ t, ‖deriv (besselCutoffTail σ w h A B γ) t‖ ^ 2) +
+        (∫ t, ‖iteratedDeriv 2 (besselCutoffTail σ w h A B γ) t‖ ^ 2)
+      ≤ M ^ 2 * IE + 2 * (M ^ 2 * IE) + M ^ 2 * IE := by linarith
+    _ = (2 * Real.sqrt IE * M) ^ 2 := by
+      rw [show (2 * Real.sqrt IE * M) ^ 2 = 4 * M ^ 2 * Real.sqrt IE ^ 2 by ring, hsq]; ring
+    _ = (2 * Real.sqrt IE * (4 * (K₀ * Real.exp (1 / 8))) * X / δ ^ 3 *
+          (|A| * |h| + 2 * |B|)) ^ 2 := by rw [hM]; ring
+
 end Uniform
+
+/-! ## The first three derivatives at `σ = 3/2` near the origin
+
+At `σ = 3/2` the subordination integral of the `l`-th derivative is
+`k^{(l)}(x) = 2 ∫₀^∞ e^{-r} P_l(x, r⁻¹) e^{-x²/(4r)} dr`. With `∫₀^∞ r⁻² e^{-a/r} dr ≤ 3/a`,
+`∫₀^∞ r⁻³ e^{-a/r} dr ≤ 7/a²` and `∫₀^∞ e^{-r} r⁻¹ e^{-a/r} dr ≤ 2 + log a⁻¹` (`a = x²/4 ≤ 1`)
+this gives `|k'(x)| ≤ K |x| (1 + |log |x||)`, `|k''(x)| ≤ K (1 + |log |x||)` and
+`|k'''(x)| ≤ K / |x|` for `0 < |x| ≤ 2` (`besselKernel_three_halves_deriv_le`): the sizes of
+`2 x log |x|`, `2 log |x|` and `2 / x` (#7406, `s = 3`). -/
+
+section NearOrigin
+
+/-- `e^{-y} ≤ n! / yⁿ` for `y > 0`. -/
+private theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
+    Real.exp (-y) ≤ n.factorial / y ^ n := by
+  have h := Real.pow_div_factorial_le_exp y hy.le n
+  rw [div_le_iff₀ (by positivity)] at h
+  rw [Real.exp_neg, inv_eq_one_div, div_le_div_iff₀ (Real.exp_pos y) (by positivity), one_mul]
+  linarith
+
+/-- `∫_{Ioi a} r⁻ⁿ = a^{1-n}/(n-1)` for `n ≥ 2`, in `ℝ≥0∞`. -/
+private theorem setLIntegral_Ioi_inv_pow {a : ℝ} (ha : 0 < a) {n : ℕ} (hn : 2 ≤ n) :
+    ∫⁻ r in Ioi a, ENNReal.ofReal (r⁻¹ ^ n) =
+      ENNReal.ofReal (a ^ (1 - (n : ℝ)) / ((n : ℝ) - 1)) := by
+  have hlt : -(n : ℝ) < -1 := by
+    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+    linarith
+  have heq : (fun r : ℝ ↦ r⁻¹ ^ n) =ᵐ[volume.restrict (Ioi a)] fun r ↦ r ^ (-(n : ℝ)) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
+    rw [Real.rpow_neg (ha.trans hr).le, Real.rpow_natCast, inv_pow]
+  have hint : IntegrableOn (fun r : ℝ ↦ r⁻¹ ^ n) (Ioi a) :=
+    (integrableOn_Ioi_rpow_of_lt hlt ha).congr heq.symm
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
+      have : 0 < r := ha.trans hr
+      positivity),
+    integral_congr_ae heq, integral_Ioi_rpow_of_lt hlt ha]
+  congr 1
+  rw [show -(n : ℝ) + 1 = 1 - n by ring, neg_div, ← div_neg, neg_sub]
+
+/-- `∫₀^∞ r⁻² e^{-a/r} dr ≤ 3/a`, in `ℝ≥0∞`. -/
+theorem lintegral_inv_sq_mul_exp_neg_div_le {a : ℝ} (ha : 0 < a) :
+    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r))) ≤
+      ENNReal.ofReal (3 / a) := by
+  have hsub : Ioi (0 : ℝ) ⊆ Ioc 0 a ∪ Ioi a := fun r hr ↦ by
+    rcases le_or_gt r a with h | h
+    · exact Or.inl ⟨hr, h⟩
+    · exact Or.inr h
+  calc ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r)))
+      ≤ (∫⁻ _r in Ioc (0 : ℝ) a, ENNReal.ofReal (2 / a ^ 2)) +
+          ∫⁻ r in Ioi a, ENNReal.ofReal (r⁻¹ ^ 2) := by
+        refine (lintegral_mono_set hsub).trans ((lintegral_union_le _ _ _).trans
+          (add_le_add (setLIntegral_mono' measurableSet_Ioc fun r hr ↦ ?_)
+            (setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_)))
+        · have hr0 : 0 < r := hr.1
+          refine ENNReal.ofReal_le_ofReal ?_
+          have h := exp_neg_le_factorial_div_pow (div_pos ha hr0) 2
+          calc r⁻¹ ^ 2 * Real.exp (-(a / r)) ≤ r⁻¹ ^ 2 * (Nat.factorial 2 / (a / r) ^ 2) := by
+                gcongr
+            _ = 2 / a ^ 2 := by simp [Nat.factorial]; field_simp
+        · have hr0 : 0 < r := ha.trans hr
+          refine ENNReal.ofReal_le_ofReal ?_
+          exact mul_le_of_le_one_right (by positivity)
+            (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (div_pos ha hr0).le))
+    _ = ENNReal.ofReal (2 / a) + ENNReal.ofReal (1 / a) := by
+        rw [setLIntegral_const, Real.volume_Ioc, sub_zero, ← ENNReal.ofReal_mul (by positivity),
+          setLIntegral_Ioi_inv_pow ha le_rfl]
+        congr 1
+        · congr 1; field_simp
+        · congr 1; norm_num; exact Real.rpow_neg_one a
+    _ = ENNReal.ofReal (3 / a) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1; ring
+
+/-- `∫₀^∞ r⁻³ e^{-a/r} dr ≤ 7/a²`, in `ℝ≥0∞`. -/
+theorem lintegral_inv_cube_mul_exp_neg_div_le {a : ℝ} (ha : 0 < a) :
+    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r⁻¹ ^ 3 * Real.exp (-(a / r))) ≤
+      ENNReal.ofReal (7 / a ^ 2) := by
+  have hsub : Ioi (0 : ℝ) ⊆ Ioc 0 a ∪ Ioi a := fun r hr ↦ by
+    rcases le_or_gt r a with h | h
+    · exact Or.inl ⟨hr, h⟩
+    · exact Or.inr h
+  calc ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r⁻¹ ^ 3 * Real.exp (-(a / r)))
+      ≤ (∫⁻ _r in Ioc (0 : ℝ) a, ENNReal.ofReal (6 / a ^ 3)) +
+          ∫⁻ r in Ioi a, ENNReal.ofReal (r⁻¹ ^ 3) := by
+        refine (lintegral_mono_set hsub).trans ((lintegral_union_le _ _ _).trans
+          (add_le_add (setLIntegral_mono' measurableSet_Ioc fun r hr ↦ ?_)
+            (setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_)))
+        · have hr0 : 0 < r := hr.1
+          refine ENNReal.ofReal_le_ofReal ?_
+          have h := exp_neg_le_factorial_div_pow (div_pos ha hr0) 3
+          calc r⁻¹ ^ 3 * Real.exp (-(a / r)) ≤ r⁻¹ ^ 3 * (Nat.factorial 3 / (a / r) ^ 3) := by
+                gcongr
+            _ = 6 / a ^ 3 := by simp [Nat.factorial]; field_simp
+        · have hr0 : 0 < r := ha.trans hr
+          refine ENNReal.ofReal_le_ofReal ?_
+          exact mul_le_of_le_one_right (by positivity)
+            (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (div_pos ha hr0).le))
+    _ = ENNReal.ofReal (6 / a ^ 2) + ENNReal.ofReal (a ^ (1 - ((3 : ℕ) : ℝ)) / (((3 : ℕ) : ℝ) - 1)) := by
+        rw [setLIntegral_const, Real.volume_Ioc, sub_zero, ← ENNReal.ofReal_mul (by positivity),
+          setLIntegral_Ioi_inv_pow ha (by norm_num : 2 ≤ 3)]
+        congr 2
+        field_simp
+    _ ≤ ENNReal.ofReal (7 / a ^ 2) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+        refine ENNReal.ofReal_le_ofReal ?_
+        have e : a ^ (1 - ((3 : ℕ) : ℝ)) = (a ^ 2)⁻¹ := by
+          rw [show (1 : ℝ) - ((3 : ℕ) : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg ha.le,
+            Real.rpow_natCast]
+        rw [e]
+        have : 0 < a ^ 2 := by positivity
+        rw [show (a ^ 2)⁻¹ / (((3 : ℕ) : ℝ) - 1) = (1 / 2) / a ^ 2 by norm_num; field_simp,
+          ← add_div]
+        exact div_le_div_of_nonneg_right (by norm_num) this.le
+
+/-- `∫₀^∞ e^{-r} r⁻¹ e^{-a/r} dr ≤ 2 + log a⁻¹` for `0 < a ≤ 1`, in `ℝ≥0∞`. -/
+theorem lintegral_exp_neg_mul_inv_mul_exp_neg_div_le {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
+    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r))) ≤
+      ENNReal.ofReal (2 + Real.log a⁻¹) := by
+  have hsub : Ioi (0 : ℝ) ⊆ (Ioc 0 a ∪ Ioc a 1) ∪ Ioi 1 := fun r hr ↦ by
+    rcases le_or_gt r a with h | h
+    · exact Or.inl (Or.inl ⟨hr, h⟩)
+    · rcases le_or_gt r 1 with h' | h'
+      · exact Or.inl (Or.inr ⟨h, h'⟩)
+      · exact Or.inr h'
+  have hlog : ∫⁻ r in Ioc a 1, ENNReal.ofReal r⁻¹ = ENNReal.ofReal (Real.log a⁻¹) := by
+    have hint : IntegrableOn (fun r : ℝ ↦ r⁻¹) (Ioc a 1) :=
+      ((continuousOn_inv₀.mono fun r (hr : r ∈ Icc a 1) ↦
+        (ha.trans_le hr.1).ne').integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
+    rw [← ofReal_integral_eq_lintegral_ofReal hint
+      ((ae_restrict_iff' measurableSet_Ioc).mpr (ae_of_all _ fun r hr ↦
+        inv_nonneg.mpr (ha.trans hr.1).le)), ← intervalIntegral.integral_of_le ha1,
+      integral_inv_of_pos ha one_pos, one_div]
+  have hexp : ∫⁻ r in Ioi (1 : ℝ), ENNReal.ofReal (Real.exp (-r)) ≤ 1 := by
+    rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_neg_Ioi 1)
+      (ae_of_all _ fun r ↦ (Real.exp_pos _).le), integral_exp_neg_Ioi]
+    exact ENNReal.ofReal_le_one.mpr (Real.exp_le_one_iff.mpr (by norm_num))
+  calc ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r)))
+      ≤ ((∫⁻ _r in Ioc (0 : ℝ) a, ENNReal.ofReal a⁻¹) + ∫⁻ r in Ioc a 1, ENNReal.ofReal r⁻¹) +
+          ∫⁻ r in Ioi (1 : ℝ), ENNReal.ofReal (Real.exp (-r)) := by
+        refine (lintegral_mono_set hsub).trans ((lintegral_union_le _ _ _).trans
+          (add_le_add ((lintegral_union_le _ _ _).trans (add_le_add
+            (setLIntegral_mono' measurableSet_Ioc fun r hr ↦ ?_)
+            (setLIntegral_mono' measurableSet_Ioc fun r hr ↦ ?_)))
+            (setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_)))
+        · have hr0 : 0 < r := hr.1
+          refine ENNReal.ofReal_le_ofReal ?_
+          have h := exp_neg_le_factorial_div_pow (div_pos ha hr0) 1
+          have e1 : Real.exp (-r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+          calc Real.exp (-r) * r⁻¹ * Real.exp (-(a / r)) ≤
+                1 * r⁻¹ * (Nat.factorial 1 / (a / r) ^ 1) := by gcongr
+            _ = a⁻¹ := by simp; field_simp
+        · have hr0 : 0 < r := ha.trans hr.1
+          refine ENNReal.ofReal_le_ofReal ?_
+          have e1 : Real.exp (-r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+          have e2 : Real.exp (-(a / r)) ≤ 1 :=
+            Real.exp_le_one_iff.mpr (neg_nonpos.mpr (div_pos ha hr0).le)
+          calc Real.exp (-r) * r⁻¹ * Real.exp (-(a / r)) ≤ 1 * r⁻¹ * 1 := by gcongr
+            _ = r⁻¹ := by ring
+        · have hr0 : (1 : ℝ) < r := hr
+          refine ENNReal.ofReal_le_ofReal ?_
+          have e2 : Real.exp (-(a / r)) ≤ 1 :=
+            Real.exp_le_one_iff.mpr (neg_nonpos.mpr (div_pos ha (by linarith)).le)
+          have e3 : r⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hr0.le
+          calc Real.exp (-r) * r⁻¹ * Real.exp (-(a / r)) ≤ Real.exp (-r) * 1 * 1 := by gcongr
+            _ = Real.exp (-r) := by ring
+    _ ≤ (ENNReal.ofReal 1 + ENNReal.ofReal (Real.log a⁻¹)) + 1 := by
+        rw [setLIntegral_const, Real.volume_Ioc, sub_zero, ← ENNReal.ofReal_mul (by positivity),
+          hlog]
+        refine add_le_add (add_le_add (le_of_eq ?_) le_rfl) hexp
+        congr 1; field_simp
+    _ = ENNReal.ofReal (2 + Real.log a⁻¹) := by
+        have hl : 0 ≤ Real.log a⁻¹ := Real.log_nonneg (one_le_inv₀ ha |>.mpr ha1)
+        rw [← ENNReal.ofReal_add (by norm_num) hl, ← ENNReal.ofReal_one,
+          ← ENNReal.ofReal_add (by positivity) (by norm_num)]
+        congr 1; ring
+
+/-- The constant `Γ(3/2)⁻¹ √π = 2` of the subordination formula at `σ = 3/2`. -/
+private theorem gamma_three_halves_inv_mul_sqrt_pi :
+    (Real.Gamma (3 / 2))⁻¹ * Real.sqrt Real.pi = 2 := by
+  have h : Real.Gamma (3 / 2) = 1 / 2 * Real.sqrt Real.pi := by
+    rw [show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.Gamma_add_one (by norm_num),
+      Real.Gamma_one_half_eq]
+  rw [h]
+  have : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
+  field_simp
+
+/-- At `σ = 3/2` the subordination integrand is `√π e^{-r} P_l(x, r⁻¹) e^{-a/r}`, `a = x²/4`. -/
+private theorem besselDerivIntegrand_three_halves (l : ℕ) (x : ℝ) {r : ℝ} (hr : 0 < r) :
+    besselDerivIntegrand (3 / 2) l x r =
+      Real.sqrt Real.pi * (Real.exp (-r) * heatPoly l x r * Real.exp (-(x ^ 2 / 4 / r))) := by
+  unfold besselDerivIntegrand
+  rw [mul_right_comm (r ^ _), rpow_mul_sqrt_pi_div hr]
+  rw [show (3 / 2 : ℝ) - 1 - 1 / 2 = 0 by norm_num, Real.rpow_zero,
+    show -x ^ 2 / (4 * r) = -(x ^ 2 / 4 / r) by ring]
+  ring
+
+/-- `|k^{(l)}(x)| ≤ 2 ∫₀^∞ e^{-r} |P_l(x, r⁻¹)| e^{-a/r} dr` at `σ = 3/2`, `x ≠ 0`. -/
+private theorem abs_iteratedDeriv_three_halves_le {x : ℝ} (hx : x ≠ 0) {l : ℕ} (hl : l ≤ 3) :
+    |iteratedDeriv l (besselKernel (3 / 2)) x| ≤ 2 * (∫⁻ r in Ioi (0 : ℝ),
+      ENNReal.ofReal (Real.exp (-r) * |heatPoly l x r| * Real.exp (-(x ^ 2 / 4 / r)))).toReal := by
+  have h0 : (1 : ℝ) / 2 < 3 / 2 := by norm_num
+  have hc : 0 < |x| / 2 := by positivity
+  have hx' : |x| / 2 < |x| := by linarith [abs_pos.mpr hx]
+  rw [iteratedDeriv_besselKernel_eq h0 hc l hl x hx', besselDeriv, abs_mul,
+    abs_of_pos (inv_pos.mpr (Real.Gamma_pos_of_pos (by norm_num)))]
+  have hle := norm_integral_le_lintegral_norm (μ := volume.restrict (Ioi (0 : ℝ)))
+    (besselDerivIntegrand (3 / 2) l x)
+  rw [Real.norm_eq_abs] at hle
+  have heq : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal ‖besselDerivIntegrand (3 / 2) l x r‖ =
+      ENNReal.ofReal (Real.sqrt Real.pi) * ∫⁻ r in Ioi (0 : ℝ),
+        ENNReal.ofReal (Real.exp (-r) * |heatPoly l x r| * Real.exp (-(x ^ 2 / 4 / r))) := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
+    rw [besselDerivIntegrand_three_halves l x hr, Real.norm_eq_abs, ← ENNReal.ofReal_mul
+      (Real.sqrt_nonneg _), abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_mul, abs_mul,
+      abs_of_pos (Real.exp_pos _), abs_of_pos (Real.exp_pos _)]
+  rw [heq, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)] at hle
+  calc (Real.Gamma (3 / 2))⁻¹ * |∫ r in Ioi 0, besselDerivIntegrand (3 / 2) l x r|
+      ≤ (Real.Gamma (3 / 2))⁻¹ * (Real.sqrt Real.pi * (∫⁻ r in Ioi (0 : ℝ),
+        ENNReal.ofReal (Real.exp (-r) * |heatPoly l x r| *
+          Real.exp (-(x ^ 2 / 4 / r)))).toReal) :=
+        mul_le_mul_of_nonneg_left hle (inv_nonneg.mpr (Real.Gamma_pos_of_pos (by norm_num)).le)
+    _ = _ := by rw [← mul_assoc, gamma_three_halves_inv_mul_sqrt_pi]
+
+/-- The first three derivatives of `besselKernel (3/2)` near the origin: there is `K` with
+`|k'(x)| ≤ K |x| (1 + |log |x||)`, `|k''(x)| ≤ K (1 + |log |x||)` and `|k'''(x)| ≤ K / |x|` for
+`0 < |x| ≤ 2`. These are the sizes of `2 x log |x|`, `2 log |x|` and `2 / x`, which
+`k = 2 |x| K₁(|x|)` has at the origin; `besselKernel_deriv_bounds` gives only `O(|x|⁻³)`. -/
+theorem besselKernel_three_halves_deriv_le :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ x : ℝ, x ≠ 0 → |x| ≤ 2 →
+      |iteratedDeriv 1 (besselKernel (3 / 2)) x| ≤ K * |x| * (1 + |Real.log (|x|)|) ∧
+      |iteratedDeriv 2 (besselKernel (3 / 2)) x| ≤ K * (1 + |Real.log (|x|)|) ∧
+      |iteratedDeriv 3 (besselKernel (3 / 2)) x| ≤ K / |x| := by
+  refine ⟨46, by norm_num, fun x hx hx2 ↦ ?_⟩
+  have hax : 0 < |x| := abs_pos.mpr hx
+  set a := x ^ 2 / 4 with ha
+  have ha0 : 0 < a := by positivity
+  have ha1 : a ≤ 1 := by
+    rw [ha, div_le_one (by norm_num), ← sq_abs]
+    nlinarith
+  have hla : 0 ≤ Real.log a⁻¹ := Real.log_nonneg (one_le_inv₀ ha0 |>.mpr ha1)
+  have hlog : Real.log a⁻¹ = 2 * Real.log 2 + 2 * Real.log |x|⁻¹ := by
+    rw [ha, inv_div, ← sq_abs, show (4 : ℝ) = 2 ^ 2 by norm_num, ← div_pow, Real.log_pow,
+      div_eq_mul_inv, Real.log_mul two_ne_zero (inv_ne_zero hax.ne')]
+    push_cast; ring
+  have hL : Real.log |x|⁻¹ ≤ |Real.log (|x|)| := by
+    rw [Real.log_inv]; exact neg_le_abs _
+  have hL' : 0 ≤ |Real.log (|x|)| := abs_nonneg _
+  have hlog2 : Real.log 2 ≤ 1 := by
+    linarith [Real.log_le_sub_one_of_pos (two_pos : (0 : ℝ) < 2)]
+  have J1 := lintegral_exp_neg_mul_inv_mul_exp_neg_div_le ha0 ha1
+  have J2 := lintegral_inv_sq_mul_exp_neg_div_le ha0
+  have J3 := lintegral_inv_cube_mul_exp_neg_div_le ha0
+  have m1 : Measurable fun r : ℝ ↦ ENNReal.ofReal (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r))) := by
+    fun_prop
+  have m2 : Measurable fun r : ℝ ↦ ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r))) := by fun_prop
+  have m3 : Measurable fun r : ℝ ↦ ENNReal.ofReal (r⁻¹ ^ 3 * Real.exp (-(a / r))) := by fun_prop
+  refine ⟨?_, ?_, ?_⟩
+  · -- `k'`
+    refine (abs_iteratedDeriv_three_halves_le hx (by norm_num)).trans ?_
+    have hb : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-r) * |heatPoly 1 x r| *
+        Real.exp (-(x ^ 2 / 4 / r))) ≤ ENNReal.ofReal (|x| / 2 * (2 + Real.log a⁻¹)) := by
+      rw [ENNReal.ofReal_mul (by positivity)]
+      calc _ = ENNReal.ofReal (|x| / 2) * ∫⁻ r in Ioi (0 : ℝ),
+            ENNReal.ofReal (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r))) := ?_
+        _ ≤ _ := by gcongr
+      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
+      have hr0 : 0 < r := hr
+      rw [← ENNReal.ofReal_mul (by positivity)]
+      congr 1
+      simp only [heatPoly, ha]
+      rw [abs_div, abs_neg, abs_mul, abs_of_pos (inv_pos.mpr hr0), abs_two]
+      ring
+    have := ENNReal.toReal_le_of_le_ofReal (by positivity) hb
+    calc 2 * _ ≤ 2 * (|x| / 2 * (2 + Real.log a⁻¹)) := by gcongr
+      _ ≤ 46 * |x| * (1 + |Real.log (|x|)|) := by
+        rw [hlog]
+        nlinarith
+  · -- `k''`
+    refine (abs_iteratedDeriv_three_halves_le hx (by norm_num)).trans ?_
+    have hb : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-r) * |heatPoly 2 x r| *
+        Real.exp (-(x ^ 2 / 4 / r))) ≤ ENNReal.ofReal (x ^ 2 / 4 * (3 / a) +
+          1 / 2 * (2 + Real.log a⁻¹)) := by
+      calc _ ≤ ∫⁻ r in Ioi (0 : ℝ), (ENNReal.ofReal (x ^ 2 / 4) *
+            ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r))) + ENNReal.ofReal (1 / 2) *
+            ENNReal.ofReal (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r)))) := by
+            refine setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_
+            have hr0 : 0 < r := hr
+            rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+              ← ENNReal.ofReal_add (by positivity) (by positivity)]
+            refine ENNReal.ofReal_le_ofReal ?_
+            have hP : |heatPoly 2 x r| ≤ x ^ 2 * r⁻¹ ^ 2 / 4 + r⁻¹ / 2 := by
+              simp only [heatPoly]
+              refine (abs_sub _ _).trans (le_of_eq ?_)
+              rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+            have e1 : Real.exp (-r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+            rw [← ha]
+            calc Real.exp (-r) * |heatPoly 2 x r| * Real.exp (-(a / r))
+                ≤ Real.exp (-r) * (x ^ 2 * r⁻¹ ^ 2 / 4 + r⁻¹ / 2) * Real.exp (-(a / r)) := by
+                  gcongr
+              _ = Real.exp (-r) * (x ^ 2 / 4 * (r⁻¹ ^ 2 * Real.exp (-(a / r)))) +
+                  1 / 2 * (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r))) := by ring
+              _ ≤ 1 * (x ^ 2 / 4 * (r⁻¹ ^ 2 * Real.exp (-(a / r)))) +
+                  1 / 2 * (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r))) := by gcongr
+              _ = _ := by ring
+        _ = ENNReal.ofReal (x ^ 2 / 4) * (∫⁻ r in Ioi (0 : ℝ),
+              ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r)))) + ENNReal.ofReal (1 / 2) *
+              ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-r) * r⁻¹ * Real.exp (-(a / r))) := by
+            have m2' : Measurable fun r : ℝ ↦ ENNReal.ofReal (x ^ 2 / 4) *
+                ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r))) := measurable_const.mul m2
+            rw [lintegral_add_left m2', lintegral_const_mul _ m2, lintegral_const_mul _ m1]
+        _ ≤ ENNReal.ofReal (x ^ 2 / 4) * ENNReal.ofReal (3 / a) + ENNReal.ofReal (1 / 2) *
+              ENNReal.ofReal (2 + Real.log a⁻¹) := by gcongr
+        _ = _ := by
+            rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+              ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    have := ENNReal.toReal_le_of_le_ofReal (by positivity) hb
+    have e : x ^ 2 / 4 * (3 / a) = 3 := by rw [ha]; field_simp
+    calc 2 * _ ≤ 2 * (x ^ 2 / 4 * (3 / a) + 1 / 2 * (2 + Real.log a⁻¹)) := by gcongr
+      _ ≤ 46 * (1 + |Real.log (|x|)|) := by
+        rw [e, hlog]
+        nlinarith
+  · -- `k'''`
+    refine (abs_iteratedDeriv_three_halves_le hx le_rfl).trans ?_
+    have hb : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-r) * |heatPoly 3 x r| *
+        Real.exp (-(x ^ 2 / 4 / r))) ≤ ENNReal.ofReal (|x| ^ 3 / 8 * (7 / a ^ 2) +
+          3 * |x| / 4 * (3 / a)) := by
+      calc _ ≤ ∫⁻ r in Ioi (0 : ℝ), (ENNReal.ofReal (|x| ^ 3 / 8) *
+            ENNReal.ofReal (r⁻¹ ^ 3 * Real.exp (-(a / r))) + ENNReal.ofReal (3 * |x| / 4) *
+            ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r)))) := by
+            refine setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_
+            have hr0 : 0 < r := hr
+            rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+              ← ENNReal.ofReal_add (by positivity) (by positivity)]
+            refine ENNReal.ofReal_le_ofReal ?_
+            have hP : |heatPoly 3 x r| ≤ |x| ^ 3 * r⁻¹ ^ 3 / 8 + 3 * (|x| * r⁻¹ ^ 2) / 4 := by
+              simp only [heatPoly]
+              refine (abs_add_le _ _).trans (le_of_eq ?_)
+              rw [abs_div, abs_neg, abs_mul, abs_pow, abs_pow, abs_of_pos (inv_pos.mpr hr0),
+                abs_div, abs_mul, abs_mul, abs_pow, abs_of_pos (inv_pos.mpr hr0)]
+              norm_num
+              ring
+            have e1 : Real.exp (-r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+            rw [← ha]
+            calc Real.exp (-r) * |heatPoly 3 x r| * Real.exp (-(a / r))
+                ≤ 1 * (|x| ^ 3 * r⁻¹ ^ 3 / 8 + 3 * (|x| * r⁻¹ ^ 2) / 4) *
+                    Real.exp (-(a / r)) := by gcongr
+              _ = _ := by ring
+        _ = ENNReal.ofReal (|x| ^ 3 / 8) * (∫⁻ r in Ioi (0 : ℝ),
+              ENNReal.ofReal (r⁻¹ ^ 3 * Real.exp (-(a / r)))) + ENNReal.ofReal (3 * |x| / 4) *
+              ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r⁻¹ ^ 2 * Real.exp (-(a / r))) := by
+            have m3' : Measurable fun r : ℝ ↦ ENNReal.ofReal (|x| ^ 3 / 8) *
+                ENNReal.ofReal (r⁻¹ ^ 3 * Real.exp (-(a / r))) := measurable_const.mul m3
+            rw [lintegral_add_left m3', lintegral_const_mul _ m3, lintegral_const_mul _ m2]
+        _ ≤ ENNReal.ofReal (|x| ^ 3 / 8) * ENNReal.ofReal (7 / a ^ 2) +
+              ENNReal.ofReal (3 * |x| / 4) * ENNReal.ofReal (3 / a) := by gcongr
+        _ = _ := by
+            rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+              ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    have := ENNReal.toReal_le_of_le_ofReal (by positivity) hb
+    have e : |x| ^ 3 / 8 * (7 / a ^ 2) + 3 * |x| / 4 * (3 / a) = 23 / |x| := by
+      rw [ha, ← sq_abs x]; field_simp; ring
+    calc 2 * _ ≤ 2 * (|x| ^ 3 / 8 * (7 / a ^ 2) + 3 * |x| / 4 * (3 / a)) := by gcongr
+      _ = 46 / |x| := by rw [e]; ring
+
+end NearOrigin
 
 end RiemannMasullo
