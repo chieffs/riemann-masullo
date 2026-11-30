@@ -1304,6 +1304,53 @@ theorem spectralStripGeometricKernel_blocks_bddAbove :
     BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦ traceNorm (∑ z ∈ K, geometricBlock(z))) := by
   sorry
 
+omit ha hχ he horder hb in
+/-- Paper: Theorem 10.4.3.5(2), p. 472. When `a - α > 1`, the strip `a - α ≤ Re w ≤ a + α` has
+no zeros: it lies in the half-plane `Re w > 1`, where the completed Hecke `L`-function of every
+unitary character is the product of a nonvanishing archimedean factor and an absolutely
+convergent Euler product.
+Reconstruction: The paper does not state this. It is the region in which every form of the
+geometric estimate of Theorem 10.4.3.5(2) holds for want of zeros. -/
+theorem spectralStripZeros_isEmpty_of_one_lt_sub (hzf : 1 < a - α) : IsEmpty zeros(F, χ, a, α) := by
+  refine ⟨fun z ↦ ?_⟩
+  let w : ℂ := ((a + z.val.2.1 : ℝ) : ℂ) + (z.val.2.2 : ℂ) * Complex.I
+  have hre : 1 < w.re := by
+    simp only [w, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero]
+    linarith only [z.property.1.1, hzf]
+  have hval : continuedCompletedHeckeL (χ z.val.1) w ≠ 0 := by
+    rw [show continuedCompletedHeckeL (χ z.val.1) w = completedHeckeL (χ z.val.1) ⟨w, hre⟩ from
+      (continuedCompletedHeckeL_spec (χ z.val.1)).2 ⟨w, hre⟩]
+    exact mul_ne_zero (heckeGammaFactor_ne_zero_of_re_pos (χ z.val.1) (zero_lt_one.trans hre))
+      (finiteHeckeL_ne_zero_of_one_lt_re (χ z.val.1) ⟨w, hre⟩)
+  have h0 : meromorphicOrderAt (continuedCompletedHeckeL (χ z.val.1)) w = 0 :=
+    ((continuedCompletedHeckeL_spec (χ z.val.1)).1 (mem_univ w)).meromorphicOrderAt_eq_zero_iff.mpr
+      hval
+  have hpos := z.property.2
+  change 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ z.val.1)) w at hpos
+  rw [h0] at hpos
+  exact lt_irrefl 0 hpos
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. When `a - α > 1`, the conclusion of the open statement
+`spectralStripGeometricKernel_blocks_bddAbove` holds, for every test, every Sobolev order
+`s > 1` and every Markushevich basis: the strip has no zeros
+(`spectralStripZeros_isEmpty_of_one_lt_sub`), so every finite sum of blocks is empty.
+Deviation: This is the case `a - α > 1` of the open statement (#7406), with the same hypotheses
+and conclusion; the other cases keep their `sorry`.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472). This is the
+widest region that the Lean makes zero-free. Lean knows that a completed Hecke `L`-function has
+no zero with real part outside `[0, 1]`: to the right of one by the Euler product, to the left
+of zero by the functional equation. Since `a > 0` and `α ≥ 0`, the strip meets `0 ≤ Re w ≤ 1`
+exactly when `a - α ≤ 1`, so the functional equation adds nothing here. At `a - α = 1` the strip
+touches the line `Re w = 1`, where the classical nonvanishing of Hecke `L`-functions (Hecke;
+from memory) is not in Lean. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_of_one_lt_sub (hzf : 1 < a - α) :
+    BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦ traceNorm (∑ z ∈ K, geometricBlock(z))) := by
+  have := spectralStripZeros_isEmpty_of_one_lt_sub a χ hzf
+  refine ⟨traceNorm (∑ z ∈ (∅ : Finset zeros(F, χ, a, α)), geometricBlock(z)), ?_⟩
+  rintro _ ⟨K, rfl⟩
+  rw [Finset.eq_empty_of_isEmpty K]
+
 /-- Paper: Theorem 10.4.3.5(2), p. 472. At positive twist and Sobolev order above one, the
 geometric projections of the corrected ambient rectangles are Cauchy in the completed
 projective tensor product.
