@@ -1031,6 +1031,240 @@ private theorem lineCap_UZ_eq {s μ ε γ η c : ℝ} (hε : ε = 1 ∨ ε = -1)
   rw [← hw_def, ← hdw]
   field_simp
 
+/-- The residual vector `Z = Y - λ X`, `λ = c π η^{s-1}`, of the midpoint functional `Y` and the
+vector `X` of the profile `x(ε(t - γ)/η)`: its pairing, and `2π ‖Z‖² ≤ c π² η^{s-1} (D + E η² W_x)`
+for upper bounds `D`, `W_x` of the scale-free data. -/
+private theorem lineCap_Zvec {s : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (θ : PontryaginDual C𝔽)
+    (μ : ℝ) {ε γ η : ℝ} (hε : ε = 1 ∨ ε = -1) (hη : 0 < η) (hη1 : η ≤ 1) {xx : ℝ → ℝ}
+    (hxx : LineCapProfile s xx)
+    (hP : Integrable fun τ : ℝ ↦ |τ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) τ‖ ^ 2)
+    (hx1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat xx τ‖ ^ 2)
+    (hx2 : Integrable fun τ : ℝ ↦ (2 + τ ^ 4) * ‖lineCapHat xx τ‖ ^ 2) {D Wx : ℝ}
+    (hD : 2 * Real.pi * ((∫ τ : ℝ, |τ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) τ‖ ^ 2) +
+      2 * (∫ τ : ℝ, τ ^ 2 * (lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re) +
+      (∫ τ : ℝ, |τ| ^ s * ‖lineCapHat xx τ‖ ^ 2)) ≤ D)
+    (hWx : 2 * Real.pi * (∫ τ : ℝ, (2 + τ ^ 4) * ‖lineCapHat xx τ‖ ^ 2) ≤ Wx) :
+    ∃ Z X : W(s), LineSobHasProfile s θ X (lineCapProf 1 xx ε γ η) ∧
+      FracAdmissible (sobM s) (sobD s) (lineCapProf 1 xx ε γ η) ∧
+      (∀ v : W(s), ⟪Z, v⟫_ℂ = tr(v, θ, γ + ε * η) -
+        (tr(v, θ, γ) + tr(v, θ, γ + 2 * (ε * η))) / 2 +
+        ((1 + 2 * μ) / 4 : ℂ) * ((ε * η : ℝ) : ℂ) *
+          (tr'(v, θ, γ + 2 * (ε * η)) - tr'(v, θ, γ)) -
+        ((lineTwoScalar F * Real.pi * η ^ (s - 1) : ℝ) : ℂ) * ⟪X, v⟫_ℂ) ∧
+      0 ≤ D + lineCapEc s * η ^ 2 * Wx ∧
+      2 * Real.pi * ‖Z‖ ^ 2 ≤
+        lineTwoScalar F * Real.pi ^ 2 * η ^ (s - 1) * (D + lineCapEc s * η ^ 2 * Wx) := by
+  have hc : (0 : ℝ) < lineTwoScalar F := lineTwoScalar_pos
+  obtain ⟨Y, hY, hYae⟩ := lineCap_Yvec hs3 θ μ ε γ η
+  obtain ⟨X, hX, hadm, -⟩ := lineCap_profVec hs3 hs5 θ 1 hxx hε hη hη1 hx1 hx2
+  set lam : ℝ := lineTwoScalar F * Real.pi * η ^ (s - 1) with hlam
+  refine ⟨Y - (lam : ℂ) • X, X, hX, hadm, fun v ↦ ?_, ?_⟩
+  · rw [inner_sub_left, inner_smul_left, Complex.conj_ofReal, hY v]
+  obtain ⟨-, hG0, hGle⟩ := lineCap_ID_le hs3 hs5 hη hη1 hxx.1.continuous.measurable hP hx1 hx2
+  have hEc : 0 ≤ lineCapEc s := by
+    unfold lineCapEc
+    have : 0 < s := by linarith
+    positivity
+  have hπ := Real.pi_pos
+  have hkey : 2 * Real.pi * ∫ σ, lineCapGD s η μ xx σ ≤ D + lineCapEc s * η ^ 2 * Wx := by
+    have h1 := mul_le_mul_of_nonneg_left hGle (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+    have h2 := mul_le_mul_of_nonneg_left hWx (by positivity : (0 : ℝ) ≤ lineCapEc s * η ^ 2)
+    nlinarith
+  have hGint : 0 ≤ ∫ σ, lineCapGD s η μ xx σ := integral_nonneg hG0
+  refine ⟨by nlinarith, ?_⟩
+  set U : ℝ → ℂ := fun τ ↦ star (lineCapPhi μ ε γ η τ) *
+      ((((1 + τ ^ 2) ^ (s / 2))⁻¹ : ℝ) : ℂ) -
+    (lam : ℂ) * lineFourLogProfile F (lineCapProf 1 xx ε γ η) τ with hU
+  have hUm : Measurable U := by
+    have h1 : Measurable (lineCapPhi μ ε γ η) := by unfold lineCapPhi; fun_prop
+    have h2 : Measurable (lineFourLogProfile F (lineCapProf 1 xx ε γ η)) :=
+      measurable_const.mul
+        (measurable_angularInvFourier (lineCapProf_contDiff hxx.1).continuous.measurable)
+    exact ((continuous_star.measurable.comp h1).mul
+      (by fun_prop : Measurable fun τ : ℝ ↦ ((1 + τ ^ 2) ^ (s / 2))⁻¹).complex_ofReal).sub
+        (measurable_const.mul h2)
+  have hZae : ((Y - (lam : ℂ) • X : W(s)) : C𝔽 → ℂ) =ᵐ[μ𝔽]
+      fun y ↦ star (θ y : ℂ) * U (L y) := by
+    have hac := (lineTwo_ac (F := F) 0 s).ae_le
+    filter_upwards [hYae, hX, hac (Lp.coeFn_sub Y ((lam : ℂ) • X)),
+      hac (Lp.coeFn_smul (lam : ℂ) X)] with y h1 h2 h3 h4
+    rw [h3, Pi.sub_apply, h4, Pi.smul_apply, smul_eq_mul, h1, h2]
+    simp only [hU]
+    ring
+  rw [lineSob_norm_sq s _ (fun y ↦ star (θ y : ℂ)) (fun y ↦ by simp) U hUm hZae]
+  have hpt (τ : ℝ) : ‖U τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) =
+      Real.pi ^ 2 * η ^ s * lineCapGD s η μ xx (ε * η * τ) := by
+    simp only [hU, lineFourLogProfile, hlam]
+    exact lineCap_UZ_eq hε hη hc xx τ
+  simp_rw [hpt]
+  rw [integral_const_mul, lineCap_integral_scale hε hη (lineCapGD s η μ xx)]
+  have hs1 : η ^ s = η ^ (s - 1) * η := by
+    rw [Real.rpow_sub hη, Real.rpow_one]; field_simp
+  have hη' : 0 < η ^ (s - 1) := Real.rpow_pos_of_pos hη _
+  rw [hs1]
+  have e : 2 * Real.pi * (lineTwoScalar F * (Real.pi ^ 2 * (η ^ (s - 1) * η) *
+      (η⁻¹ * ∫ σ, lineCapGD s η μ xx σ))) =
+      lineTwoScalar F * Real.pi ^ 2 * η ^ (s - 1) * (2 * Real.pi * ∫ σ, lineCapGD s η μ xx σ) := by
+    field_simp
+  rw [e]
+  exact mul_le_mul_of_nonneg_left hkey (by positivity)
+
+/-- The vector of the profile `κ W(ε(t - γ)/η)`, with `2π c η^{s-1} ‖V‖² ≤ |κ|² (N + E η² W_W)`
+for upper bounds `N`, `W_W` of the scale-free data. -/
+private theorem lineCap_Vvec {s : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (θ : PontryaginDual C𝔽)
+    (κ : ℂ) {W : ℝ → ℝ} (hW : LineCapProfile s W) {ε γ η : ℝ} (hε : ε = 1 ∨ ε = -1) (hη : 0 < η)
+    (hη1 : η ≤ 1) (h1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat W τ‖ ^ 2)
+    (h2 : Integrable fun τ : ℝ ↦ (2 + τ ^ 4) * ‖lineCapHat W τ‖ ^ 2) {N WW : ℝ}
+    (hN : 2 * Real.pi * (∫ τ : ℝ, |τ| ^ s * ‖lineCapHat W τ‖ ^ 2) ≤ N)
+    (hWW : 2 * Real.pi * (∫ τ : ℝ, (2 + τ ^ 4) * ‖lineCapHat W τ‖ ^ 2) ≤ WW) :
+    ∃ V : W(s), LineSobHasProfile s θ V (lineCapProf κ W ε γ η) ∧
+      FracAdmissible (sobM s) (sobD s) (lineCapProf κ W ε γ η) ∧
+      0 ≤ N + lineCapEc s * η ^ 2 * WW ∧
+      2 * Real.pi * (lineTwoScalar F * η ^ (s - 1) * ‖V‖ ^ 2) ≤
+        ‖κ‖ ^ 2 * (N + lineCapEc s * η ^ 2 * WW) := by
+  have hc : (0 : ℝ) < lineTwoScalar F := lineTwoScalar_pos
+  obtain ⟨V, hV, hadm, hn⟩ := lineCap_profVec hs3 hs5 θ κ hW hε hη hη1 h1 h2
+  obtain ⟨-, hle⟩ := lineCap_weighted_integrable hs3 hs5 hη hη1 hW.1.continuous.measurable h1 h2
+  have hEc : 0 ≤ lineCapEc s := by
+    unfold lineCapEc
+    have : 0 < s := by linarith
+    positivity
+  have hπ := Real.pi_pos
+  have hI0 : 0 ≤ ∫ σ, ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2) :=
+    integral_nonneg fun σ ↦ by positivity
+  have hkey : 2 * Real.pi * ∫ σ, ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2) ≤
+      N + lineCapEc s * η ^ 2 * WW := by
+    have h1 := mul_le_mul_of_nonneg_left hle (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+    have h2 := mul_le_mul_of_nonneg_left hWW (by positivity : (0 : ℝ) ≤ lineCapEc s * η ^ 2)
+    nlinarith
+  refine ⟨V, hV, hadm, by nlinarith, ?_⟩
+  have hη' : 0 < η ^ (s - 1) := Real.rpow_pos_of_pos hη _
+  rw [hn]
+  have e : 2 * Real.pi * ((lineTwoScalar F : ℝ) * η ^ (s - 1) * (((lineTwoScalar F : ℝ))⁻¹ *
+      ‖κ‖ ^ 2 * (η ^ (s - 1))⁻¹ * ∫ σ, ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2))) =
+      ‖κ‖ ^ 2 * (2 * Real.pi * ∫ σ, ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2)) := by
+    have hc' : (lineTwoScalar F : ℝ) ≠ 0 := hc.ne'
+    have hK' : η ^ (s - 1) ≠ 0 := hη'.ne'
+    field_simp
+  rw [e]
+  exact mul_le_mul_of_nonneg_left hkey (by positivity)
+
+open Classical in
+/-- The core estimate. Let `q` be a vector of the quotient whose only nonzero coordinates are
+`A₀`, `A₁` at the jets of orders zero and one of type `ω` at `γ`, and let the jets of type `ω`
+at the other ordinates be at distance at least `2η` from `γ`, with jets of orders zero and one at
+`γ' = γ + 2εη`. For a profile `W` with `κ W(0) = A₀`, `-i κ (ε/η) W'(0) = A₁`, and a profile `x`
+with `x(0) = x'(0) = 0`, the transform `F` of the lift of `q` satisfies at `m = γ + εη`
+`|F(m) - A₀/2 - ((1 + 2μ)/4) εη i A₁| ≤ (|κ|/2) √((D + E η² W_x)(N + E η² W_W))`. -/
+private theorem lineCap_core (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (hχ : IsSpectralBasepointChoice χ) (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs)
+    (hb : Bases(χ, x, f)) (hs3 : 3 < s) (hs5 : s ≤ 5) {ω : PontryaginDual C₁} {ε γ η : ℝ}
+    (hε : ε = 1 ∨ ε = -1) (hη : 0 < η) (hη1 : η ≤ 1)
+    (hgap : ∀ l : jets(χ), l.val.1 = ω → l.val.2.2.1 ≠ γ → 2 * η ≤ |l.val.2.2.1 - γ|)
+    {j₀ j₁ j₀' j₁' : jets(χ)}
+    (h₀ : j₀.val.1 = ω ∧ j₀.val.2.2.1 = γ ∧ j₀.val.2.2.2 = 0)
+    (h₁ : j₁.val.1 = ω ∧ j₁.val.2.2.1 = γ ∧ j₁.val.2.2.2 = 1)
+    (h₀' : j₀'.val.1 = ω ∧ j₀'.val.2.2.1 = γ + 2 * (ε * η) ∧ j₀'.val.2.2.2 = 0)
+    (h₁' : j₁'.val.1 = ω ∧ j₁'.val.2.2.1 = γ + 2 * (ε * η) ∧ j₁'.val.2.2.2 = 1)
+    (q : Hs) {A₀ A₁ : ℂ}
+    (hq : ∀ l : jets(χ), f l q = if l.val.1 = ω ∧ l.val.2.2.1 = γ then
+      (if l.val.2.2.2 = 0 then A₀ else A₁) else 0)
+    (μ : ℝ) {xx : ℝ → ℝ} (hxx : LineCapProfile s xx) (hx0 : xx 0 = 0) (hxd : deriv xx 0 = 0)
+    (hP : Integrable fun τ : ℝ ↦ |τ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) τ‖ ^ 2)
+    (hx1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat xx τ‖ ^ 2)
+    (hx2 : Integrable fun τ : ℝ ↦ (2 + τ ^ 4) * ‖lineCapHat xx τ‖ ^ 2) {D Wx : ℝ}
+    (hD : 2 * Real.pi * ((∫ τ : ℝ, |τ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) τ‖ ^ 2) +
+      2 * (∫ τ : ℝ, τ ^ 2 * (lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re) +
+      (∫ τ : ℝ, |τ| ^ s * ‖lineCapHat xx τ‖ ^ 2)) ≤ D)
+    (hWx : 2 * Real.pi * (∫ τ : ℝ, (2 + τ ^ 4) * ‖lineCapHat xx τ‖ ^ 2) ≤ Wx)
+    (κ : ℂ) {W : ℝ → ℝ} (hW : LineCapProfile s W) (hA₀ : κ * W 0 = A₀)
+    (hA₁ : -Complex.I * (κ * ((ε / η * deriv W 0 : ℝ) : ℂ)) = A₁)
+    (hW1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat W τ‖ ^ 2)
+    (hW2 : Integrable fun τ : ℝ ↦ (2 + τ ^ 4) * ‖lineCapHat W τ‖ ^ 2) {N WW : ℝ}
+    (hN : 2 * Real.pi * (∫ τ : ℝ, |τ| ^ s * ‖lineCapHat W τ‖ ^ 2) ≤ N)
+    (hWW : 2 * Real.pi * (∫ τ : ℝ, (2 + τ ^ 4) * ‖lineCapHat W τ‖ ^ 2) ≤ WW) :
+    0 ≤ D + lineCapEc s * η ^ 2 * Wx ∧ 0 ≤ N + lineCapEc s * η ^ 2 * WW ∧
+      ‖tr(Sₐ(q), χ ω, γ + ε * η) -
+          (A₀ / 2 + ((1 + 2 * μ) / 4 : ℂ) * ((ε * η : ℝ) : ℂ) * (Complex.I * A₁))‖ ≤
+        ‖κ‖ / 2 *
+          Real.sqrt ((D + lineCapEc s * η ^ 2 * Wx) * (N + lineCapEc s * η ^ 2 * WW)) := by
+  obtain ⟨hv, hmk⟩ := lineCap_lift_facts a hα hs q
+  have hεη : ε * η ≠ 0 := mul_ne_zero (by rcases hε with h | h <;> rw [h] <;> norm_num) hη.ne'
+  have hne : γ + 2 * (ε * η) ≠ γ := fun h ↦ hεη (by linarith)
+  -- the data of the transform at `γ` and `γ'`
+  have hd0 : tr(Sₐ(q), χ ω, γ) = A₀ := by
+    rw [← lineCap_jet0 a hα hs χ x f hb j₀ h₀, hmk, hq, if_pos ⟨h₀.1, h₀.2.1⟩, if_pos h₀.2.2]
+  have hd1 : tr'(Sₐ(q), χ ω, γ) = Complex.I * A₁ := by
+    rw [lineCap_jet1 a hα hs χ x f hb j₁ h₁, hmk, hq, if_pos ⟨h₁.1, h₁.2.1⟩,
+      if_neg (by rw [h₁.2.2]; exact one_ne_zero)]
+  have hd0' : tr(Sₐ(q), χ ω, γ + 2 * (ε * η)) = 0 := by
+    rw [← lineCap_jet0 a hα hs χ x f hb j₀' h₀', hmk, hq,
+      if_neg (fun h ↦ hne (h₀'.2.1.symm.trans h.2))]
+  have hd1' : tr'(Sₐ(q), χ ω, γ + 2 * (ε * η)) = 0 := by
+    rw [lineCap_jet1 a hα hs χ x f hb j₁' h₁', hmk, hq,
+      if_neg (fun h ↦ hne (h₁'.2.1.symm.trans h.2)), mul_zero]
+  -- the residual vector, orthogonal to the lift
+  obtain ⟨Z, X, hX, hadmX, hZ, hDD, hZn⟩ :=
+    lineCap_Zvec hs3 hs5 (χ ω) μ hε hη hη1 hxx hP hx1 hx2 hD hWx
+  have hX0 : (Θ₀).mkQ X = 0 := by
+    refine lineMid_eq_of_coords x f hb.1 (fun l ↦ ?_)
+    rw [map_zero, lineCap_profVec_coord a hα hs χ hχ x f hb hs3 hs5 hxx hε hη hadmX hX l]
+    by_cases hω : l.val.1 = ω
+    · rw [if_pos hω]
+      by_cases hγ : l.val.2.2.1 = γ
+      · rw [if_pos hγ]
+        split_ifs <;> simp [hx0, hxd]
+      · rw [if_neg hγ, if_pos (hgap l hω hγ)]
+    · rw [if_neg hω]
+  have hXv : ⟪X, Sₐ(q)⟫_ℂ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal ((Submodule.Quotient.mk_eq_zero _).mp hX0) hv
+  -- the competitor with the data of `q`
+  obtain ⟨V, hV, hadmV, hNN, hVn⟩ :=
+    lineCap_Vvec hs3 hs5 (χ ω) κ hW hε hη hη1 hW1 hW2 hN hWW
+  have hVq : (Θ₀).mkQ V = q := by
+    refine lineMid_eq_of_coords x f hb.1 (fun l ↦ ?_)
+    rw [lineCap_profVec_coord a hα hs χ hχ x f hb hs3 hs5 hW hε hη hadmV hV l, hq]
+    by_cases hω : l.val.1 = ω
+    · rw [if_pos hω]
+      by_cases hγ : l.val.2.2.1 = γ
+      · rw [if_pos hγ, if_pos (And.intro hω hγ)]
+        split_ifs
+        · exact hA₀
+        · exact hA₁
+      · rw [if_neg hγ, if_pos (hgap l hω hγ), if_neg (fun h ↦ hγ h.2)]
+    · rw [if_neg hω, if_neg (fun h ↦ hω h.1)]
+  have hvV : ‖Sₐ(q)‖ ≤ ‖V‖ := lineFour_lift_norm_le _ q V hVq
+  -- the pairing
+  have hinner : tr(Sₐ(q), χ ω, γ + ε * η) -
+      (A₀ / 2 + ((1 + 2 * μ) / 4 : ℂ) * ((ε * η : ℝ) : ℂ) * (Complex.I * A₁)) =
+      ⟪Z, Sₐ(q)⟫_ℂ := by
+    rw [hZ, hd0, hd1, hd0', hd1', hXv]
+    ring
+  refine ⟨hDD, hNN, ?_⟩
+  rw [hinner]
+  have hc : (0 : ℝ) < lineTwoScalar F := lineTwoScalar_pos
+  have hK : 0 < (lineTwoScalar F : ℝ) * η ^ (s - 1) := mul_pos hc (Real.rpow_pos_of_pos hη _)
+  have hπ := Real.pi_pos
+  have hZV : ‖Z‖ * ‖V‖ ≤ ‖κ‖ / 2 *
+      Real.sqrt ((D + lineCapEc s * η ^ 2 * Wx) * (N + lineCapEc s * η ^ 2 * WW)) := by
+    have hprod := mul_le_mul hZn hVn (by positivity) (by positivity)
+    have e1 : 2 * Real.pi * ‖Z‖ ^ 2 *
+        (2 * Real.pi * ((lineTwoScalar F : ℝ) * η ^ (s - 1) * ‖V‖ ^ 2)) =
+        (4 * Real.pi ^ 2 * ((lineTwoScalar F : ℝ) * η ^ (s - 1))) * (‖Z‖ * ‖V‖) ^ 2 := by ring
+    have e2 : (lineTwoScalar F : ℝ) * Real.pi ^ 2 * η ^ (s - 1) *
+        (D + lineCapEc s * η ^ 2 * Wx) * (‖κ‖ ^ 2 * (N + lineCapEc s * η ^ 2 * WW)) =
+        (4 * Real.pi ^ 2 * ((lineTwoScalar F : ℝ) * η ^ (s - 1))) *
+          (‖κ‖ / 2 * Real.sqrt ((D + lineCapEc s * η ^ 2 * Wx) *
+            (N + lineCapEc s * η ^ 2 * WW))) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt (mul_nonneg hDD hNN)]
+      ring
+    rw [e1, e2] at hprod
+    exact (sq_le_sq₀ (by positivity) (by positivity)).mp
+      (le_of_mul_le_mul_left hprod (by positivity))
+  calc ‖⟪Z, Sₐ(q)⟫_ℂ‖ ≤ ‖Z‖ * ‖Sₐ(q)‖ := norm_inner_le_norm _ _
+    _ ≤ ‖Z‖ * ‖V‖ := mul_le_mul_of_nonneg_left hvV (norm_nonneg _)
+    _ ≤ _ := hZV
+
 end Reduction
 
 end RiemannMasullo
