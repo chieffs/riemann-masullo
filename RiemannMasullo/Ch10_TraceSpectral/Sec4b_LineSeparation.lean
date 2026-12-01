@@ -33,8 +33,10 @@ zeros of one angular type on the line are polynomially separated.
   `linePolySep_iff_forall_lineMellinSpacing_of_finite` is the equivalence when every test does.
 
 For a test that sees infinitely many angular types the converse needs a test that sees all the
-failing types, `∑ c_k conj (χ ω_k) e^{-i γ_k L} f(L)` with infinitely many characters; that such
-a series is a test (Bruhat smooth) is not in Lean. This file does not import `Sec4b_Isolated`.
+failing types, `∑ c_k conj (χ ω_k) e^{-i γ_k L} f(L)` with infinitely many characters.
+`Sec4b_LineSepTypes` builds such a test, given a norm section, and proves the equivalence
+`linePolySep_iff_forall_lineMellinSpacing` without the finiteness hypothesis. This file does not
+import `Sec4b_Isolated`.
 -/
 
 @[expose] public noncomputable section
@@ -810,8 +812,9 @@ trivial on the image of a norm section.
 Reconstruction: The paper does not state this. It is the frozen equivalence
 `linePolySep_iff_forall_lineMellinSpacing` of the scope note of #7406 under the extra hypothesis
 `hfin`: `forall_lineMellinSpacing_of_linePolySep` and `linePolySep_test_of_forall_spacing`.
-Without `hfin` the converse needs a test that sees infinitely many angular types with prescribed
-modulations, which is not in Lean. -/
+Without `hfin` the equivalence is `linePolySep_iff_forall_lineMellinSpacing` in
+`Sec4b_LineSepTypes`, which builds a test that sees infinitely many angular types with prescribed
+modulations. -/
 theorem linePolySep_iff_forall_lineMellinSpacing_of_finite (a : ℝ)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
     (τ : ℝ≥0ˣ →ₜ* C𝔽) (hτ : Function.RightInverse τ (ideleClassNorm F))

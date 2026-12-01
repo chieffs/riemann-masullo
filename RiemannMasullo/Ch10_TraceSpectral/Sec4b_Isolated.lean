@@ -1781,8 +1781,9 @@ the pairs whose first zero is simple: there are `c > 0` and `N` with
 `a + iγ'` of a type `ω` that `φ₀` sees. No such bound is known.
 Deviation: This is a consequence of the case `α = 0`, `s > 3` of the open statement, for every
 test, which keeps its `sorry`. For a test that sees infinitely many angular types the conclusion
-is not proved: the converse step would need a test that sees all the types at once
-(`Sec4b_LineSeparation`).
+is not stated here. A test that sees all the types at once exists given a norm section
+(`exists_typeSeriesNormTest` in `Sec4b_LineSepTypes`), and the theorems ending in
+`_of_basepoint` use it.
 Reconstruction: As `spectralStripGeometricKernel_blocks_bddAbove_line_typeSep`, with
 `linePolySep_test_of_forall_spacing` in place of `lineTypeSep_of_forall_spacing`. -/
 theorem spectralStripGeometricKernel_blocks_bddAbove_line_polySep_of_finite (hline : α = 0)
@@ -1940,7 +1941,8 @@ pair of distinct zeros: there are `c > 0` and `N` with
 needs the zero `a + iγ` to be simple. No such bound is known.
 Deviation: This is a consequence of the case `α = 0`, `s = 4` of the open statement of
 Theorem 10.4.3.5(2), for every test, which stays open. For a test that sees infinitely many
-angular types the conclusion is not proved (`Sec4b_LineSeparation`).
+angular types, `spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_of_basepoint`
+gives the conclusion, given a norm section.
 Reconstruction: As `spectralStripGeometricKernel_blocks_bddAbove_line_four_typeSep_all`, with
 `linePolySep_test_of_forall_spacing` in place of `lineTypeSep_of_forall_spacing`. -/
 theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_polySep_of_finite (hline : α = 0)
@@ -2377,7 +2379,8 @@ hypothesis on the defect (`…_line_four_linePolySep_rat`).
 Deviation: `linePolySep_of_blocks_bddAbove_line_sob_of_finite` over `ℚ` without its hypothesis
 `hfin`, which `rat_finite_angularTypes` proves. It is a consequence of the case `α = 0`,
 `3 < s ≤ 5` of the open statement, for every test, which stays open, and of B1
-(`LineCapHermiteDefect`), which is not a statement of the paper and is not proved in Lean.
+(`LineCapHermiteDefect`), which is not a statement of the paper. B1 is proved for `3 < s ≤ 5` by
+`lineCapHermiteDefect_of_three_lt`.
 Reconstruction: The paper does not state the case of `ℚ`. -/
 theorem spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect
     (χ : PontryaginDual C₁ℚ → PontryaginDual Cℚ) (hχ : IsSpectralBasepointChoice χ)
@@ -2401,7 +2404,8 @@ three statements are equivalent:
 This is `spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_rat` at
 `3 < s ≤ 5`, under the hypothesis on the defect.
 Deviation: The forward direction rests on B1 (`LineCapHermiteDefect`) for the basis `(x, f)`,
-which is not a statement of the paper and is not proved in Lean; the backward direction,
+which is not a statement of the paper and is proved by `lineCapHermiteDefect_of_three_lt`; the
+backward direction,
 `lineSob_blocks_bddAbove_of_linePolySep`, needs the norm section `τ`. The open statement keeps
 its `sorry`, and so does S₁.
 Reconstruction: The paper does not state the case of `ℚ`. -/
@@ -2434,8 +2438,10 @@ to polynomial separation of the zeros on the line `Re = a`, the named open state
 (`spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_rat`).
 Deviation: The frozen statement B6 of the scope note on #7406 is for every `s > 3`, without the
 hypothesis `hdef`; this is its case `s ≤ 5`, with B1 for every basis as a hypothesis. B1 is not
-a statement of the paper; it is certified on paper by interval arithmetic for `3 < s ≤ 9` and is
-not proved in Lean. The open statement keeps its `sorry`, and so does S₁.
+a statement of the paper; it is certified by interval arithmetic for `3 < s ≤ 9`, and proved in
+Lean for `3 < s ≤ 5` by `lineCapHermiteDefect_of_three_lt`, which
+`blocks_bddAbove_line_sob_iff_linePolySep_rat_of_three_lt` uses to drop `hdef`. The open
+statement keeps its `sorry`, and so does S₁.
 Reconstruction: The paper does not state the case of `ℚ`. `←` is
 `lineSob_blocks_bddAbove_of_linePolySep` (every `s > 2`); `→` is
 `linePolySep_of_blocks_bddAbove_line_sob_of_finite` at the basis of
@@ -2557,8 +2563,8 @@ polynomially separated: the named statement `LinePolySep a χ` (S₁) holds.
 Deviation: `linePolySep_of_blocks_bddAbove_line_sob_of_finite` without its hypothesis `hfin`,
 from `linePolySep_test_of_forall_spacing_of_basepoint` (`Sec4b_LineSepTypes`). It is a
 consequence of the case `α = 0`, `3 < s ≤ 5` of the open statement, for every test, which stays
-open, and of B1 (`LineCapHermiteDefect`), which is not a statement of the paper and is not proved
-in Lean.
+open, and of B1 (`LineCapHermiteDefect`), which is not a statement of the paper and is proved by
+`lineCapHermiteDefect_of_three_lt`.
 Reconstruction: The paper does not state this. -/
 theorem linePolySep_of_blocks_bddAbove_line_sob_of_basepoint
     (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual (IdeleClassGroup (𝓞 F) F))
@@ -2585,8 +2591,9 @@ to polynomial separation of the zeros on the line `Re = a`, the named open state
 Deviation: `blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect` over every number
 field. The frozen statement B6 of the scope note on #7406 is for every `s > 3`, without the
 hypothesis `hdef`; this is its case `s ≤ 5`, with B1 for every basis as a hypothesis. B1 is not
-a statement of the paper and is not proved in Lean. The open statement keeps its `sorry`, and so
-does S₁.
+a statement of the paper. It is proved for `3 < s ≤ 5` by `lineCapHermiteDefect_of_three_lt`,
+and `blocks_bddAbove_line_sob_iff_linePolySep_of_three_lt` drops `hdef`. The open statement keeps
+its `sorry`, and so does S₁.
 Reconstruction: The paper does not state this. `←` is `lineSob_blocks_bddAbove_of_linePolySep`
 (every `s > 2`); `→` is `linePolySep_of_blocks_bddAbove_line_sob_of_basepoint` at the basis of
 `spectralStripMarkushevichBasis`. -/
@@ -2605,6 +2612,25 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect (ha : 0 < a)
     (zero_le_one.trans hs.le)
   exact linePolySep_of_blocks_bddAbove_line_sob_of_basepoint a hα hs χ hχ x f ⟨hb, hD⟩ hline hs3
     hs5 (hdef x f ⟨hb, hD⟩) (fun φ ↦ h φ x f ⟨hb, hD⟩)
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and
+`3 < s ≤ 5`, the open statement for every test and every Markushevich basis realizing the strip
+jets holds exactly when the zeros on the line are polynomially separated (`LinePolySep a χ`),
+given a norm section `τ` on which the basepoint choice is trivial.
+Deviation: `blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect` with its hypothesis
+`hdef` discharged by `lineCapHermiteDefect_of_three_lt`. The frozen statement B6 of the scope
+note on #7406 is for every `s > 3`; this is its case `s ≤ 5`. The open statement keeps its
+`sorry`, and so does S₁.
+Reconstruction: The paper does not state this. -/
+theorem blocks_bddAbove_line_sob_iff_linePolySep_of_three_lt (ha : 0 < a)
+    (χ : PontryaginDual C₁F → PontryaginDual CF) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* CF) (hτ : Function.RightInverse τ (ideleClassNorm F))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) (hline : α = 0) (hs3 : 3 < s) (hs5 : s ≤ 5) :
+    (∀ (φ : BruhatCompactSupport CF) (x : jets(χ) → H(F, a, hα, hs))
+        (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
+      LinePolySep a χ :=
+  blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect a hα hs ha χ hχ τ hτ hχτ hline hs3
+    hs5 fun x f hb ↦ lineCapHermiteDefect_of_three_lt a hα hs χ hχ x f hb hline hs3 hs5
 
 end LineCapAllFields
 

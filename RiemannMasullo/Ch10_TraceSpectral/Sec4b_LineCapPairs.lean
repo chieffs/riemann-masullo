@@ -103,8 +103,9 @@ is not small compared with the gap, and `F₀` stays bounded at `m`. The functio
 do not enter: the transforms depend only on the lifts of `x`. At `s = 4` the defect is given by
 the exact Hermite identity `pair_hermite` of `Sec4b_LineFourMultiple`; for `s` not even no
 finite combination of the kernels has compact support, and the defect depends on the other
-zeros. The bound is certified on paper by interval arithmetic for `3 < s ≤ 9`; it is not proved
-in Lean.
+zeros. The bound is certified by interval arithmetic for `3 < s ≤ 9`. It is proved in Lean for
+`3 < s ≤ 5` (`lineCapHermiteDefect_of_three_lt`, in `Sec4b_LineCapDefectAll`), and not for
+`5 < s ≤ 9`.
 Reconstruction: The paper gives no estimate for the geometric component (p. 472). This is the
 conclusion of the frozen statement `lineCap_hermiteDefect_lower` of the scope note on #7406,
 for one basis. -/
