@@ -355,5 +355,186 @@ theorem contDiff_pwFun : ∀ (k : ℕ) (ps : List Piece), smoothB ps k = true �
     rw [hd]
     exact contDiff_pwFun k (derivPieces ps) (smoothB_derivPieces h)
 
+/-! ## Forms used downstream: knots, complex versions, support, integrability -/
+
+/-- The knots (endpoint positions) of a piece list, as real numbers. -/
+def knots (ps : List Piece) : List ℝ := (endpoints ps).map fun e ↦ (e.1 : ℝ)
+
+theorem mem_knots_of_mem {P : Piece} (hP : P ∈ ps) :
+    (P.a : ℝ) ∈ knots ps ∧ (P.b : ℝ) ∈ knots ps := by
+  constructor
+  · exact List.mem_map.mpr ⟨(P.a, 1, P.c), List.mem_flatMap.mpr ⟨P, hP, by simp⟩, rfl⟩
+  · exact List.mem_map.mpr ⟨(P.b, -1, P.c), List.mem_flatMap.mpr ⟨P, hP, by simp⟩, rfl⟩
+
+/-- Off its endpoints a piece agrees with its left-continuous version. -/
+theorem toFunL_eq_toFun_of_ne (P : Piece) {t : ℝ} (ha : (P.a : ℝ) ≠ t) (hb : (P.b : ℝ) ≠ t) :
+    P.toFunL t = P.toFun t := by
+  simp only [Piece.toFun, Piece.toFunL]
+  congr 1
+  apply propext
+  constructor
+  · rintro ⟨h1, h2⟩; exact ⟨h1.le, lt_of_le_of_ne h2 (Ne.symm hb)⟩
+  · rintro ⟨h1, h2⟩; exact ⟨lt_of_le_of_ne h1 ha, h2.le⟩
+
+theorem pwFunL_eq_pwFun_of_not_mem {t : ℝ} (ht : t ∉ knots ps) : pwFunL ps t = pwFun ps t := by
+  unfold pwFunL pwFun
+  congr 1
+  refine List.map_congr_left fun P hP ↦ ?_
+  have h := mem_knots_of_mem hP
+  exact toFunL_eq_toFun_of_ne P (fun h' ↦ ht (h' ▸ h.1)) (fun h' ↦ ht (h' ▸ h.2))
+
+theorem knots_derivPieces (ps : List Piece) : knots (derivPieces ps) = knots ps := by
+  rw [knots, endpoints_derivPieces, List.map_map]; rfl
+
+/-- **(3b)** Off the knots, `pwFun (derivPieces ps)` is the derivative of `pwFun ps`
+(no hypothesis on the pieces). -/
+theorem hasDerivAt_pwFun_of_not_mem_knots {t : ℝ} (ht : t ∉ (knots ps).toFinset) :
+    HasDerivAt (pwFun ps) (pwFun (derivPieces ps) t) t := by
+  have ht' : t ∉ knots ps := by simpa using ht
+  refine hasDerivAt_pwFun_of_eq t (pwFunL_eq_pwFun_of_not_mem ht') ?_
+  exact pwFunL_eq_pwFun_of_not_mem (by rw [knots_derivPieces]; exact ht')
+
+/-- **(3b)**, complex form. -/
+theorem hasDerivAt_pwFunC_of_not_mem_knots {t : ℝ} (ht : t ∉ (knots ps).toFinset) :
+    HasDerivAt (pwFunC ps) (pwFunC (derivPieces ps) t) t :=
+  (hasDerivAt_pwFun_of_not_mem_knots ht).ofReal_comp
+
+/-- Complex form of `hasDerivAt_pwFun`. -/
+theorem hasDerivAt_pwFunC (h : smoothB ps 1 = true) (t : ℝ) :
+    HasDerivAt (pwFunC ps) (pwFunC (derivPieces ps) t) t :=
+  (hasDerivAt_pwFun h t).ofReal_comp
+
+/-- **(3a)**, complex form. -/
+theorem continuous_pwFunC (h : smoothB ps 0 = true) : Continuous (pwFunC ps) :=
+  Complex.continuous_ofReal.comp (continuous_pwFun h)
+
+/-- **(3c)** A piece list inside `[A, B]` vanishes outside `[A, B]`. -/
+theorem pwFun_eq_zero_of_not_mem_Icc {A B : ℚ} (h : ∀ P ∈ ps, A ≤ P.a ∧ P.b ≤ B) {t : ℝ}
+    (ht : t ∉ Icc (A : ℝ) B) : pwFun ps t = 0 := by
+  unfold pwFun
+  refine List.sum_eq_zero fun y hy ↦ ?_
+  obtain ⟨P, hP, rfl⟩ := List.mem_map.mp hy
+  have hA : (A : ℝ) ≤ P.a := by exact_mod_cast (h P hP).1
+  have hB : (P.b : ℝ) ≤ B := by exact_mod_cast (h P hP).2
+  simp only [Piece.toFun, ite_eq_right_iff, and_imp]
+  intro h1 h2
+  exact absurd ⟨hA.trans h1, (h2.trans_le hB).le⟩ ht
+
+/-- **(3c)** With continuity (`smoothB ps 0`), the list also vanishes at `A` and `B`. -/
+theorem pwFun_eq_zero_of_not_mem_Ioo {A B : ℚ} (h : ∀ P ∈ ps, A ≤ P.a ∧ P.b ≤ B)
+    (hs : smoothB ps 0 = true) {t : ℝ} (ht : t ∉ Ioo (A : ℝ) B) : pwFun ps t = 0 := by
+  by_cases hI : t ∈ Icc (A : ℝ) B
+  · have hAB : t = A ∨ t = B := by
+      rcases eq_or_lt_of_le hI.1 with h1 | h1
+      · exact Or.inl h1.symm
+      rcases eq_or_lt_of_le hI.2 with h2 | h2
+      · exact Or.inr h2
+      exact absurd ⟨h1, h2⟩ ht
+    rcases hAB with rfl | rfl
+    · -- at `A`, by continuity from the left
+      have hc := (continuous_pwFun hs).continuousWithinAt (s := Iio (A : ℝ)) (x := A)
+      have h0 : ∀ᶠ t in 𝓝[<] (A : ℝ), pwFun ps t = 0 := by
+        filter_upwards [self_mem_nhdsWithin] with t ht'
+        exact pwFun_eq_zero_of_not_mem_Icc h fun hm ↦ absurd hm.1 (not_le.mpr ht')
+      exact tendsto_nhds_unique hc.tendsto (tendsto_const_nhds.congr' (h0.mono fun _ h ↦ h.symm))
+    · unfold pwFun
+      refine List.sum_eq_zero fun y hy ↦ ?_
+      obtain ⟨P, hP, rfl⟩ := List.mem_map.mp hy
+      have hB : (P.b : ℝ) ≤ B := by exact_mod_cast (h P hP).2
+      simp only [Piece.toFun, ite_eq_right_iff, and_imp]
+      intro _ h2
+      exact absurd (h2.trans_le hB) (lt_irrefl _)
+  · exact pwFun_eq_zero_of_not_mem_Icc h hI
+
+/-- **(3c)**, complex form. -/
+theorem pwFunC_eq_zero_of_not_mem_Icc {A B : ℚ} (h : ∀ P ∈ ps, A ≤ P.a ∧ P.b ≤ B) {t : ℝ}
+    (ht : t ∉ Icc (A : ℝ) B) : pwFunC ps t = 0 := by
+  simp [pwFunC, pwFun_eq_zero_of_not_mem_Icc h ht]
+
+/-- **(3c)**, complex form. -/
+theorem pwFunC_eq_zero_of_not_mem_Ioo {A B : ℚ} (h : ∀ P ∈ ps, A ≤ P.a ∧ P.b ≤ B)
+    (hs : smoothB ps 0 = true) {t : ℝ} (ht : t ∉ Ioo (A : ℝ) B) : pwFunC ps t = 0 := by
+  simp [pwFunC, pwFun_eq_zero_of_not_mem_Ioo h hs ht]
+
+/-- `pwFun ps` is integrable. -/
+theorem integrable_pwFun (ps : List Piece) : Integrable (pwFun ps) := by
+  obtain ⟨B, R, _, hB, hR⟩ := exists_bound_support_pwFun ps
+  exact integrable_of_bound_support (measurable_pwFun ps) hB hR
+
+/-- `pwFunC ps` is integrable. -/
+theorem integrable_pwFunC (ps : List Piece) : Integrable (pwFunC ps) :=
+  (integrable_pwFun ps).ofReal
+
+/-- `pwFunC ps` is square integrable. -/
+theorem memLp_two_pwFunC (ps : List Piece) : MemLp (pwFunC ps) 2 := by
+  obtain ⟨B, R, _, hB, hR⟩ := exists_bound_support_pwFun ps
+  have hm : Measurable (pwFunC ps) := Complex.measurable_ofReal.comp (measurable_pwFun ps)
+  rw [memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable]
+  refine ((integrable_pwFun ps).norm.const_mul B).mono' (hm.norm.pow_const 2).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _), pwFunC, Complex.norm_real, Real.norm_eq_abs, sq]
+  exact mul_le_mul_of_nonneg_right (hB x) (abs_nonneg _)
+
+/-! ## Values and iterated derivatives -/
+
+theorem derivPiecesN_succ' (j : ℕ) (ps : List Piece) :
+    derivPiecesN (j + 1) ps = derivPieces (derivPiecesN j ps) := by
+  induction j generalizing ps with
+  | zero => rfl
+  | succ j ih => exact ih (derivPieces ps)
+
+theorem derivPiecesN_eq (j : ℕ) (ps : List Piece) :
+    derivPiecesN j ps = ps.map fun P ↦ ⟨P.a, P.b, qDerivN j P.c⟩ := by
+  induction j with
+  | zero => exact (List.map_id ps).symm
+  | succ j ih =>
+    rw [derivPiecesN_succ', ih, derivPieces_eq, List.map_map]
+    refine List.map_congr_left fun P _ ↦ ?_
+    simp [Piece.deriv, qDerivN_succ']
+
+theorem smoothB_derivPiecesN {k : ℕ} (j : ℕ) (hj : j ≤ k) (h : smoothB ps k = true) :
+    smoothB (derivPiecesN j ps) (k - j) = true := by
+  induction j with
+  | zero => simpa [derivPiecesN] using h
+  | succ j ih =>
+    have h' := ih (by omega)
+    rw [show k - j = k - (j + 1) + 1 by omega] at h'
+    rw [derivPiecesN_succ']
+    exact smoothB_derivPieces h'
+
+/-- The value at a rational point: `pwFun (derivPiecesN j ps) q = valQ ps j q`. -/
+theorem pwFun_derivPiecesN_eq_valQ (j : ℕ) (q : ℚ) :
+    pwFun (derivPiecesN j ps) q = (valQ ps j q : ℝ) := by
+  rw [derivPiecesN_eq, valQ, Rat.cast_list_sum, pwFun, List.map_map, List.map_map]
+  congr 1
+  refine List.map_congr_left fun P _ ↦ ?_
+  simp only [Function.comp_apply, Piece.toFun, Rat.cast_le, Rat.cast_lt]
+  split_ifs <;> simp [cast_qEval]
+
+/-- **(2)** `pwFun ps q = valQ ps 0 q`. -/
+theorem pwFun_eq_valQ (q : ℚ) : pwFun ps q = (valQ ps 0 q : ℝ) :=
+  pwFun_derivPiecesN_eq_valQ 0 q
+
+/-- **(2)** The iterated derivatives: `iteratedDeriv j (pwFun ps) = pwFun (derivPiecesN j ps)`
+when `smoothB ps k = true` and `j ≤ k`. -/
+theorem iteratedDeriv_pwFun {k : ℕ} (h : smoothB ps k = true) {j : ℕ} (hj : j ≤ k) :
+    iteratedDeriv j (pwFun ps) = pwFun (derivPiecesN j ps) := by
+  induction j with
+  | zero => simp [derivPiecesN]
+  | succ j ih =>
+    rw [iteratedDeriv_succ, ih (by omega), derivPiecesN_succ']
+    have hs := smoothB_mono (l := 1) (by omega) (smoothB_derivPiecesN j (by omega) h)
+    exact funext fun x ↦ (hasDerivAt_pwFun hs x).deriv
+
+/-- **(2)** `iteratedDeriv j (pwFun ps) q = valQ ps j q` for `j ≤ k`. -/
+theorem iteratedDeriv_pwFun_eq_valQ {k : ℕ} (h : smoothB ps k = true) {j : ℕ} (hj : j ≤ k)
+    (q : ℚ) : iteratedDeriv j (pwFun ps) q = (valQ ps j q : ℝ) := by
+  rw [iteratedDeriv_pwFun h hj, pwFun_derivPiecesN_eq_valQ]
+
+/-- **(2)** `deriv (pwFun ps) q = valQ ps 1 q` under `smoothB ps 1`. -/
+theorem deriv_pwFun_eq_valQ (h : smoothB ps 1 = true) (q : ℚ) :
+    deriv (pwFun ps) q = (valQ ps 1 q : ℝ) := by
+  rw [← iteratedDeriv_one, iteratedDeriv_pwFun_eq_valQ h le_rfl]
+
 end HomSob
 end RiemannMasullo
