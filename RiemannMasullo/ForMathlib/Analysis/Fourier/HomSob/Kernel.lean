@@ -32,6 +32,7 @@ def risingR (a : ℝ) : ℕ → ℝ
   | 0 => 1
   | m + 1 => risingR a m * (a + m)
 
+/-- `(a)_m > 0` for `a > 0`. -/
 theorem risingR_pos {a : ℝ} (ha : 0 < a) (m : ℕ) : 0 < risingR a m := by
   induction m with
   | zero => simp [risingR]
@@ -40,6 +41,7 @@ theorem risingR_pos {a : ℝ} (ha : 0 < a) (m : ℕ) : 0 < risingR a m := by
 /-- `hk a m x = |x|^{a-1} x^m / (a)_m`, the `m`-fold antiderivative of `|x|^{a-1}`. -/
 def hk (a : ℝ) (m : ℕ) (x : ℝ) : ℝ := |x| ^ (a - 1) * x ^ m / risingR a m
 
+/-- `hk a 0 x = |x|^{a-1}`. -/
 theorem hk_zero (a x : ℝ) : hk a 0 x = |x| ^ (a - 1) := by simp [hk, risingR]
 
 /-- The derivative of `|x|^p` off the origin. -/
@@ -140,12 +142,14 @@ theorem intervalIntegrable_hk_zero {a : ℝ} (ha : 0 < a) (y α β : ℝ) :
 
 /-! ## Integrals of lists of functions -/
 
+/-- Negation of a list sum. -/
 theorem neg_list_sum {ι M : Type*} [AddCommGroup M] (l : List ι) (f : ι → M) :
     -(l.map f).sum = (l.map fun i ↦ -f i).sum := by
   induction l with
   | nil => simp
   | cons i l ih => simp only [List.map_cons, List.sum_cons, neg_add, ih]
 
+/-- A finite list sum of integrable functions is integrable. -/
 theorem integrable_list_sum {ι : Type*} (l : List ι) (f : ι → ℝ → ℝ)
     (hf : ∀ i ∈ l, Integrable (f i)) : Integrable fun x ↦ (l.map fun i ↦ f i x).sum := by
   induction l with
@@ -154,6 +158,7 @@ theorem integrable_list_sum {ι : Type*} (l : List ι) (f : ι → ℝ → ℝ)
     simp only [List.map_cons, List.sum_cons]
     exact (hf i (by simp)).add (ih fun k hk ↦ hf k (by simp [hk]))
 
+/-- The integral of a finite list sum of integrable functions. -/
 theorem integral_list_sum {ι : Type*} (l : List ι) (f : ι → ℝ → ℝ)
     (hf : ∀ i ∈ l, Integrable (f i)) :
     ∫ x, (l.map fun i ↦ f i x).sum = (l.map fun i ↦ ∫ x, f i x).sum := by
@@ -227,12 +232,14 @@ theorem integral_pwFun_mul_hk (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ 
 
 /-! ## Basic properties of `pwFun` -/
 
+/-- The function of a piece is the indicator of `[a, b)` times its polynomial. -/
 theorem toFun_eq_indicator (P : Piece) :
     P.toFun = (Ico (P.a : ℝ) P.b).indicator (rEval P.c) := by
   funext t
   have h := toFun_smul_eq_indicator P (fun _ ↦ (1 : ℝ)) t
   simpa using h
 
+/-- `pwFun ps` is measurable. -/
 theorem measurable_pwFun (ps : List Piece) : Measurable (pwFun ps) := by
   induction ps with
   | nil =>
@@ -244,6 +251,7 @@ theorem measurable_pwFun (ps : List Piece) : Measurable (pwFun ps) := by
     rw [this, toFun_eq_indicator]
     exact ((continuous_rEval P.c).measurable.indicator measurableSet_Ico).add ih
 
+/-- `pwFun ps` is bounded. -/
 theorem exists_bound_pwFun (ps : List Piece) : ∃ B, ∀ t, |pwFun ps t| ≤ B := by
   induction ps with
   | nil => exact ⟨0, by simp⟩
@@ -259,6 +267,7 @@ theorem exists_bound_pwFun (ps : List Piece) : ∃ B, ∀ t, |pwFun ps t| ≤ B 
       exact (hC t ⟨h.1, h.2.le⟩).trans (le_abs_self C)
     · simp [Piece.toFun, h]
 
+/-- `pwFun ps` vanishes outside a bounded interval. -/
 theorem exists_support_pwFun (ps : List Piece) : ∃ R, ∀ t, R < |t| → pwFun ps t = 0 := by
   induction ps with
   | nil => exact ⟨0, by simp⟩

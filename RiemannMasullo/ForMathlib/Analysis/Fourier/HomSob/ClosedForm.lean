@@ -35,6 +35,7 @@ def fallingR (q : ℝ) : ℕ → ℝ
   | 0 => 1
   | n + 1 => fallingR q n * (q - n)
 
+/-- The cast of `fallingQ` is `fallingR`. -/
 theorem cast_fallingQ (q : ℚ) (n : ℕ) : ((fallingQ q n : ℚ) : ℝ) = fallingR (q : ℝ) n := by
   induction n with
   | zero => simp [fallingQ, fallingR]
@@ -102,6 +103,7 @@ theorem homSobForm_eq_epSumR (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K
 
 /-! ## Grouping by distance -/
 
+/-- Two list sums commute. -/
 theorem list_sum_comm {α β M : Type*} [AddCommMonoid M] (l₁ : List α) (l₂ : List β)
     (F : α → β → M) :
     (l₁.map fun a ↦ (l₂.map fun b ↦ F a b).sum).sum =
@@ -121,6 +123,7 @@ theorem list_sum_comm {α β M : Type*} [AddCommMonoid M] (l₁ : List α) (l₂
       simp only [List.map_cons, List.sum_cons, ih₁]
       abel
 
+/-- A list sum and a `Finset` sum commute. -/
 theorem list_finset_sum_comm {α β M : Type*} [AddCommMonoid M] (l : List α) (t : Finset β)
     (F : α → β → M) :
     (l.map fun a ↦ ∑ b ∈ t, F a b).sum = ∑ b ∈ t, (l.map fun a ↦ F a b).sum := by
@@ -128,6 +131,7 @@ theorem list_finset_sum_comm {α β M : Type*} [AddCommMonoid M] (l : List α) (
   | nil => simp
   | cons a l ih => simp only [List.map_cons, List.sum_cons, ih, Finset.sum_add_distrib]
 
+/-- Over a list without duplicates, `Σ_δ [f = δ] X = [f ∈ D] X`. -/
 theorem list_sum_ite_eq {α M : Type*} [DecidableEq α] [AddCommMonoid M] (D : List α)
     (hD : D.Nodup) (f : α) (X : M) :
     (D.map fun δ ↦ if f = δ then X else 0).sum = if f ∈ D then X else 0 := by
@@ -141,26 +145,29 @@ theorem list_sum_ite_eq {α M : Type*} [DecidableEq α] [AddCommMonoid M] (D : L
       simp [hD.1]
     · simp [h]
 
+/-- The rational sign factor of `bracketAt` is `sgn(x)^n` for `x ≠ 0`. -/
 theorem cast_ite_sgn (x : ℚ) (hx : x ≠ 0) (n : ℕ) :
     (((if x > 0 ∨ n % 2 = 0 then 1 else -1 : ℚ)) : ℝ) = sgnR (x : ℝ) ^ n := by
   unfold sgnR
   rcases lt_or_gt_of_ne hx with h | h
   · have h' : ¬ (0 : ℝ) < x := by exact_mod_cast not_lt.mpr h.le
-    rw [if_neg h']
+    rw [ite_eq_right h']
     rcases Nat.even_or_odd n with he | ho
-    · rw [if_pos (Or.inr (Nat.even_iff.mp he)), he.neg_one_pow]; simp
-    · rw [if_neg (by rw [not_or]; exact ⟨not_lt.mpr h.le, by have := Nat.odd_iff.mp ho; omega⟩),
+    · rw [ite_eq_left (Or.inr (Nat.even_iff.mp he)), he.neg_one_pow]; simp
+    · rw [ite_eq_right (by rw [not_or]; exact ⟨not_lt.mpr h.le, by have := Nat.odd_iff.mp ho; omega⟩),
         ho.neg_one_pow]; simp
   · have h' : (0 : ℝ) < x := by exact_mod_cast h
-    rw [if_pos (Or.inl h), if_pos h']
+    rw [ite_eq_left (Or.inl h), ite_eq_left h']
     simp
 
+/-- The rational parity factor of `bracketAt` is `(-1)^m`. -/
 theorem cast_ite_neg_one (m : ℕ) :
     (((if m % 2 = 0 then 1 else -1 : ℚ)) : ℝ) = (-1 : ℝ) ^ m := by
   rcases Nat.even_or_odd m with he | ho
-  · rw [if_pos (Nat.even_iff.mp he), he.neg_one_pow]; simp
-  · rw [if_neg (by have := Nat.odd_iff.mp ho; omega), ho.neg_one_pow]; simp
+  · rw [ite_eq_left (Nat.even_iff.mp he), he.neg_one_pow]; simp
+  · rw [ite_eq_right (by have := Nat.odd_iff.mp ho; omega), ho.neg_one_pow]; simp
 
+/-- The cast of a rational list sum, multiplied by real numbers on both sides. -/
 theorem cast_list_sum_mul {α : Type*} (l : List α) (g : α → ℚ) (c d : ℝ) :
     c * (((l.map g).sum : ℚ) : ℝ) * d = (l.map fun a ↦ c * (g a : ℝ) * d).sum := by
   induction l with
@@ -169,6 +176,7 @@ theorem cast_list_sum_mul {α : Type*} (l : List α) (g : α → ℚ) (c d : ℝ
     rw [List.map_cons, List.sum_cons, Rat.cast_add, List.map_cons, List.sum_cons, ← ih]
     ring
 
+/-- The cast of a rational list sum over `List.range n` is a `Finset` sum. -/
 theorem cast_list_sum_range (n : ℕ) (g : ℕ → ℚ) :
     ((((List.range n).map g).sum : ℚ) : ℝ) = ∑ j ∈ Finset.range n, (g j : ℝ) := by
   rw [list_sum_map_range]; push_cast; rfl
@@ -202,7 +210,7 @@ theorem cb_mul_bracketAt (s : ℚ) {δ : ℚ} (hδ : 0 < δ) :
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [cast_list_sum_range, Finset.mul_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun j' _ ↦ ?_
-    simp only [kF, if_neg hΔr, habs, epW]
+    simp only [kF, ite_eq_right hΔr, habs, epW]
     push_cast
     rw [cast_ite_sgn _ hΔ, cast_ite_neg_one, cast_fallingQ]
     push_cast
@@ -239,6 +247,123 @@ theorem epSumR_eq_closedForm (s : ℚ) :
     have h0r : (e.1 : ℝ) - e'.1 = 0 := by exact_mod_cast h0
     refine Finset.sum_eq_zero fun j _ ↦ Finset.sum_eq_zero fun j' _ ↦ ?_
     simp [kF, h0r]
+
+/-! ## Unpacking `admissible` -/
+
+/-- The content of `admissible ps K s = true`. -/
+theorem admissible_spec {s : ℚ} (h : admissible ps K s = true) :
+    (∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K + 1) ∧
+      (∀ e ∈ endpoints ps, ∀ j < K + 1, ∀ j' < K + 1, jumpAt ps e.1 j = 0 ∨
+        jumpAt ps e.1 j' = 0 ∨ 2 * s < ((j + j' + 1 : ℕ) : ℚ)) ∧
+      (∀ k < momentsNeeded s, momentQ ps k = 0) ∧
+      ¬ ((2 * s).den = 1 ∧ (2 * s).num % 2 = 1) := by
+  simp only [admissible, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, List.mem_range,
+    Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  refine ⟨h1, h2, h3, ?_⟩
+  rintro ⟨ha, hb⟩
+  rcases h4 with h4 | h4 <;> exact h4 (by assumption)
+
+/-- The coefficient list of an endpoint is that of a piece. -/
+theorem mem_endpoints_coeffs {e : ℚ × ℚ × List ℚ} (he : e ∈ endpoints ps) :
+    ∃ P ∈ ps, e.2.2 = P.c := by
+  simp only [endpoints, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at he
+  obtain ⟨P, hP, h | h⟩ := he <;> exact ⟨P, hP, by rw [h]⟩
+
+/-- A nonzero jump sits at an endpoint and has order `≤ K`. -/
+theorem jumpAt_ne_zero (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K + 1) {x : ℚ} {j : ℕ}
+    (h : jumpAt ps x j ≠ 0) : (∃ e ∈ endpoints ps, e.1 = x) ∧ j ≤ K := by
+  by_contra hc
+  apply h
+  unfold jumpAt
+  refine List.sum_eq_zero fun y hy ↦ ?_
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
+  split_ifs with hex
+  · obtain ⟨P, hP, hc'⟩ := mem_endpoints_coeffs he
+    have hjK : K < j := by
+      by_contra hjK
+      exact hc ⟨⟨e, he, hex⟩, not_lt.mp hjK⟩
+    have hlen : (qDerivN j e.2.2).length = 0 := by
+      rw [length_qDerivN, hc']; have := (hps P hP).2; omega
+    rw [List.eq_nil_of_length_eq_zero hlen]
+    simp [qEval]
+  · rfl
+
+/-- `cos(πs) ≠ 0` when `2s` is not an odd integer. -/
+theorem cos_ne_zero_of_not_odd {s : ℚ} (h : ¬ ((2 * s).den = 1 ∧ (2 * s).num % 2 = 1)) :
+    Real.cos (Real.pi * s) ≠ 0 := by
+  intro hc
+  obtain ⟨k, hk⟩ := Real.cos_eq_zero_iff.mp hc
+  have hs : ((2 * s : ℚ) : ℝ) = ((2 * k + 1 : ℤ) : ℝ) := by
+    push_cast
+    have := Real.pi_pos
+    field_simp at hk
+    linarith
+  have hs' : 2 * s = ((2 * k + 1 : ℤ) : ℚ) := by exact_mod_cast hs
+  apply h
+  rw [hs', Rat.den_intCast, Rat.num_intCast]
+  exact ⟨rfl, by omega⟩
+
+/-- The strip condition at the low end: `-(2r+1)/2 < s` for `r = momentsNeeded s`. -/
+theorem lt_of_momentsNeeded (s : ℚ) : -(2 * (momentsNeeded s : ℝ) + 1) / 2 < (s : ℝ) := by
+  have h : -(2 * (momentsNeeded s : ℚ) + 1) / 2 < s := by
+    unfold momentsNeeded
+    split_ifs with h1
+    · push_cast; linarith
+    · have h2 := Int.lt_floor_add_one ((-1 - 2 * s) / 2)
+      have h3 := Int.self_le_toNat (⌊(-1 - 2 * s) / 2⌋ + 1)
+      have h4 : ((⌊(-1 - 2 * s) / 2⌋ + 1 : ℤ) : ℚ) ≤
+          (((⌊(-1 - 2 * s) / 2⌋ + 1).toNat : ℤ) : ℚ) := by exact_mod_cast h3
+      push_cast at h4 ⊢
+      linarith
+  exact_mod_cast h
+
+/-- The strip condition at the high end. -/
+theorem exists_nu (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K + 1) {s : ℚ}
+    (hH : ∀ e ∈ endpoints ps, ∀ j < K + 1, ∀ j' < K + 1, jumpAt ps e.1 j = 0 ∨
+      jumpAt ps e.1 j' = 0 ∨ 2 * s < ((j + j' + 1 : ℕ) : ℚ)) :
+    ∃ ν : ℕ, (∀ x : ℚ, ∀ j, jumpAt ps x j ≠ 0 → ν ≤ j) ∧ (s : ℝ) < ν + 1 / 2 := by
+  classical
+  by_cases hex : ∃ j, ∃ x : ℚ, jumpAt ps x j ≠ 0
+  · refine ⟨Nat.find hex, fun x j hj ↦ Nat.find_min' hex ⟨x, hj⟩, ?_⟩
+    obtain ⟨x, hx⟩ := Nat.find_spec hex
+    obtain ⟨⟨e, he, rfl⟩, hK⟩ := jumpAt_ne_zero hps hx
+    rcases hH e he (Nat.find hex) (by omega) (Nat.find hex) (by omega) with h | h | h
+    · exact absurd h hx
+    · exact absurd h hx
+    · have : (s : ℝ) * 2 < (Nat.find hex : ℝ) * 2 + 1 := by
+        have h' : ((2 * s : ℚ) : ℝ) < (((Nat.find hex + Nat.find hex + 1 : ℕ) : ℚ) : ℝ) := by
+          exact_mod_cast h
+        push_cast at h'
+        linarith
+      linarith
+  · simp only [not_exists, not_not] at hex
+    refine ⟨⌈(s : ℝ)⌉₊ + 1, fun x j hj ↦ absurd (hex j x) hj, ?_⟩
+    have := Nat.le_ceil (s : ℝ)
+    push_cast
+    linarith
+
+/-! ## Lemma C.1 -/
+
+/-- Lemma C.1 of the B1 certificate: the homogeneous Sobolev form of a piecewise polynomial with
+rational data, at a rational order satisfying (H), (L) and `2s ∉ 2ℤ + 1`, is the closed form
+`c(b) Σ_d R_d d^{b-1}`, `b = 2K + 2 - 2s`, and the integral converges absolutely.
+
+Paper: Theorem 10.4.3.5(2), p. 472 (the input `LineCapHermiteDefect` for `3 < s ≤ 5`).
+Reconstruction: Lemma C.1 of the B1 certificate (`b1/stage0_README.md` §2.8, README §3.5). The
+proof proves the Riesz identity `(2π)⁻¹ ∫ |τ|^{-a} |û|² = c(a) ∫∫ u u |x-y|^{a-1}` for
+`0 < a < 1`, evaluates the double integral by repeated integration by parts, and continues
+analytically in the order through the Mellin transform of `|û|²` on the strip given by (H)
+and (L). -/
+theorem homSobForm_pwFunC_eq (ps : List Piece) (K : ℕ) (s : ℚ) (h : admissible ps K s = true) :
+    MeasureTheory.Integrable
+        (fun τ : ℝ ↦ |τ| ^ (2 * (s : ℝ)) * ‖angularInvFourier (pwFunC ps) τ‖ ^ 2) ∧
+      homSobForm (pwFunC ps) s = closedForm ps K s := by
+  obtain ⟨hps, hH, hL, hodd⟩ := admissible_spec h
+  obtain ⟨ν, hν, hs1⟩ := exists_nu hps hH
+  obtain ⟨hint, heq⟩ := homSobForm_eq_epSumR hps ν (momentsNeeded s) hν hL
+    (lt_of_momentsNeeded s) hs1 (cos_ne_zero_of_not_odd hodd)
+  exact ⟨hint, heq.trans (epSumR_eq_closedForm s)⟩
 
 end HomSob
 end RiemannMasullo

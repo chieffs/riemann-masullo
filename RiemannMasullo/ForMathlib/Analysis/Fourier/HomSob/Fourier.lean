@@ -32,6 +32,7 @@ variable {K : ℕ} {ps : List Piece}
 def hatU (ps : List Piece) (τ : ℝ) : ℂ :=
   ∫ ξ, pwFunC ps ξ * Complex.exp (↑(-(ξ * τ)) * Complex.I)
 
+/-- `angularInvFourier (pwFunC ps) = (2π)⁻¹ hatU ps`. -/
 theorem angularInvFourier_pwFunC (ps : List Piece) (τ : ℝ) :
     angularInvFourier (pwFunC ps) τ = (2 * Real.pi : ℂ)⁻¹ * hatU ps τ := rfl
 

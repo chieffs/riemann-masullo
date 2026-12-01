@@ -96,14 +96,17 @@ theorem qDerivN_succ' (j : ℕ) (c : List ℚ) : qDerivN (j + 1) c = qDeriv (qDe
   | zero => rfl
   | succ j ih => exact ih (qDeriv c)
 
+/-- `qDerivAux` preserves the length. -/
 theorem length_qDerivAux (n : ℕ) (c : List ℚ) : (qDerivAux n c).length = c.length := by
   induction c generalizing n with
   | nil => rfl
   | cons c cs ih => simp [qDerivAux, ih]
 
+/-- `qDeriv` shortens the list by one. -/
 theorem length_qDeriv (c : List ℚ) : (qDeriv c).length = c.length - 1 := by
   simp [qDeriv, length_qDerivAux]
 
+/-- `qDerivN j` shortens the list by `j`. -/
 theorem length_qDerivN (j : ℕ) (c : List ℚ) : (qDerivN j c).length = c.length - j := by
   induction j with
   | zero => rfl
@@ -184,15 +187,19 @@ theorem integral_rEval_smul_eq (K : ℕ) (c : List ℚ) (hc : c.length ≤ K + 1
 /-- The weight of an endpoint `e = (x, ±1, c)` at order `j`: `±P^{(j)}(x)`. -/
 def epW (e : ℚ × ℚ × List ℚ) (j : ℕ) : ℚ := e.2.1 * qEval (qDerivN j e.2.2) e.1
 
+/-- The empty piecewise polynomial is zero. -/
 @[simp] theorem pwFun_nil (t : ℝ) : pwFun [] t = 0 := by simp [pwFun]
 
+/-- `pwFun` of a cons is a sum. -/
 theorem pwFun_cons (P : Piece) (ps : List Piece) (t : ℝ) :
     pwFun (P :: ps) t = P.toFun t + pwFun ps t := by simp [pwFun]
 
+/-- `endpoints` of a cons. -/
 theorem endpoints_cons (P : Piece) (ps : List Piece) :
     endpoints (P :: ps) = (P.a, 1, P.c) :: (P.b, -1, P.c) :: endpoints ps := by
   simp [endpoints]
 
+/-- The function of a piece times `f` is an indicator. -/
 theorem toFun_smul_eq_indicator (P : Piece) (f : ℝ → E) (t : ℝ) :
     P.toFun t • f t = (Ico (P.a : ℝ) P.b).indicator (fun t ↦ rEval P.c t • f t) t := by
   by_cases h : (P.a : ℝ) ≤ t ∧ t < (P.b : ℝ)
@@ -200,6 +207,7 @@ theorem toFun_smul_eq_indicator (P : Piece) (f : ℝ → E) (t : ℝ) :
   · rw [indicator_of_notMem (show t ∉ Ico (P.a : ℝ) P.b from h)]
     simp [Piece.toFun, h]
 
+/-- A piece times a function integrable on its interval is integrable. -/
 theorem integrable_toFun_smul (P : Piece) (hP : P.a ≤ P.b) {f : ℝ → E}
     (hf : IntervalIntegrable f volume P.a P.b) : Integrable fun t ↦ P.toFun t • f t := by
   simp_rw [toFun_smul_eq_indicator]
@@ -210,6 +218,7 @@ theorem integrable_toFun_smul (P : Piece) (hP : P.a ≤ P.b) {f : ℝ → E}
   rw [integrable_indicator_iff measurableSet_Ico]
   exact ((integrableOn_Icc_iff_integrableOn_Ioc).mpr h1).mono_set Ico_subset_Icc_self
 
+/-- The integral of a piece times `f` is an interval integral. -/
 theorem integral_toFun_smul (P : Piece) (hP : P.a ≤ P.b) (f : ℝ → E) :
     ∫ t, P.toFun t • f t = ∫ t in (P.a : ℝ)..P.b, rEval P.c t • f t := by
   have hP' : (P.a : ℝ) ≤ P.b := by exact_mod_cast hP
@@ -283,6 +292,7 @@ theorem list_sum_map_range {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → 
   | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih,
       Finset.sum_range_succ]; simp
 
+/-- `rEval c t = Σ_i c_i tⁱ`. -/
 theorem rEval_eq_sum (c : List ℚ) (t : ℝ) :
     rEval c t = ∑ i ∈ Finset.range c.length, (c.getD i 0 : ℝ) * t ^ i := by
   induction c with

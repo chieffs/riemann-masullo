@@ -117,12 +117,14 @@ theorem neg_sum_eq_epSumR (κ : ℕ → ℕ → ℝ → ℝ) :
 /-- The sign `±1` of a real number (with `+1` only for positive numbers). -/
 def sgnR (d : ℝ) : ℝ := if 0 < d then 1 else -1
 
+/-- `|d| sgn(d) = d`. -/
 theorem abs_mul_sgnR (d : ℝ) : |d| * sgnR d = d := by
   unfold sgnR
   split_ifs with h
   · rw [abs_of_pos h, mul_one]
   · rw [abs_of_nonpos (not_lt.mp h)]; ring
 
+/-- `sgn(d)² = 1`. -/
 theorem sgnR_sq (d : ℝ) : sgnR d ^ 2 = 1 := by
   unfold sgnR; split_ifs <;> norm_num
 
@@ -146,6 +148,7 @@ def tC (K : ℕ) (w : ℂ) (n : ℕ) (d : ℝ) : ℂ :=
     (Complex.Gamma (2 * K + 2 - 2 * w - n))⁻¹ * ((|d| : ℝ) : ℂ) ^ (2 * K + 1 - 2 * w - n) *
       ((sgnR d : ℝ) : ℂ) ^ n
 
+/-- At a real order, the complex kernel `tC` is the cast of the real kernel `tR`. -/
 theorem ofReal_tR (z : ℝ) (n : ℕ) (d : ℝ) : ((tR K z n d : ℝ) : ℂ) = tC K (z : ℂ) n d := by
   unfold tR tC
   split_ifs with h
@@ -155,6 +158,7 @@ theorem ofReal_tR (z : ℝ) (n : ℕ) (d : ℝ) : ((tR K z n d : ℝ) : ℂ) = t
     push_cast
     ring_nf
 
+/-- The complex kernel `tC` is entire in the order. -/
 theorem differentiable_tC (n : ℕ) (d : ℝ) : Differentiable ℂ fun w ↦ tC K w n d := by
   unfold tC
   split_ifs with h
@@ -241,22 +245,26 @@ theorem homSobForm_base (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K + 1)
 def gR (ps : List Piece) (t : ℝ) : ℝ :=
   ‖angularInvFourier (pwFunC ps) t‖ ^ 2 + ‖angularInvFourier (pwFunC ps) (-t)‖ ^ 2
 
+/-- `|U τ| = (2π)⁻¹ |û(τ)|`. -/
 theorem norm_angularInvFourier_pwFunC (τ : ℝ) :
     ‖angularInvFourier (pwFunC ps) τ‖ = (2 * Real.pi)⁻¹ * ‖hatU ps τ‖ := by
   rw [angularInvFourier_pwFunC, norm_mul, norm_inv,
     show (2 * Real.pi : ℂ) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; rfl, Complex.norm_real,
     Real.norm_of_nonneg (by positivity)]
 
+/-- The angular transform of a piecewise polynomial is continuous. -/
 theorem continuous_angularInvFourier_pwFunC : Continuous (angularInvFourier (pwFunC ps)) := by
   obtain ⟨B, R, hR0, hB, hR⟩ := exists_bound_support_pwFun ps
   have hu1 : Integrable (pwFun ps) := integrable_of_bound_support (measurable_pwFun ps) hB hR
   exact continuous_const.mul (continuous_integral_mul_cexp_neg hu1.ofReal)
 
+/-- `gR` is continuous. -/
 theorem continuous_gR : Continuous (gR ps) := by
   have h := continuous_angularInvFourier_pwFunC (ps := ps)
   unfold gR
   fun_prop
 
+/-- `gR` is nonnegative. -/
 theorem gR_nonneg (t : ℝ) : 0 ≤ gR ps t := by
   unfold gR; positivity
 
@@ -398,6 +406,7 @@ theorem eq_on_strip {F Rf : ℂ → ℂ} {lo hi : ℝ} (hlo : lo ≤ -1 / 2) (hh
   intro w hw1 hw2
   exact hFa.eqOn_of_preconnected_of_frequently_eq hRa hUc.isPreconnected hz0 hfreq ⟨hw1, hw2⟩
 
+/-- `epSumC` with a kernel that is entire in a parameter is entire in it. -/
 theorem differentiable_epSumC {κ : ℂ → ℕ → ℕ → ℝ → ℂ}
     (h : ∀ j j' d, Differentiable ℂ fun w ↦ κ w j j' d) :
     Differentiable ℂ fun w ↦ epSumC ps K (κ w) := by
