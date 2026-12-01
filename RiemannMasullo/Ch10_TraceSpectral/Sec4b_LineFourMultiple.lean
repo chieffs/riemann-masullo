@@ -25,8 +25,9 @@ the bound at every pair of zeros (`lineFour_lineMellinSpacing_of_blocks_bddAbove
 The argument for chunk D. Let `z` at `γ` and its nearest zero `z'` at `γ'` have order at least
 two, so both keep the jets of orders zero and one. Let `u` be the lift of the order-zero basis
 vector of `z` and `y = G(A(φ) u)` its output.
-- The row (`pair_row_bound'`). The Riesz vector of the jet `(z, 0)` is not seen by the jet
-  `(z, 1)`, because `k₁(0) = 0`; applying the block of `z` to it gives `‖y‖ (c π/2)^{1/2} ≤ B`.
+- The row (`traceNorm_rankOneSum_row_le`). The Riesz vector of the jet `(z, 0)` is not seen by
+  the jet `(z, 1)`, because `k₁(0) = 0`; applying the block of `z` to it gives
+  `‖y‖ (c π/2)^{1/2} ≤ B`.
 - The Hermite identity (`pair_hermite`). At order four the Gram kernel of the Riesz vectors is
   `k₀(x) = (π/2)(1 + |x|) e^{-|x|}`, with `k₁ = k₀'` and `k₂ = k₀''` (`lineFourKer` of
   `Sec4b_LineFourSufficient`; `pairKer_zero_eq`, `pairKer_one_eq`, `pairKer_two_eq`). On an
@@ -882,8 +883,14 @@ local notation "lorder(" χ ", " a ", " p ")" =>
 local notation "mellin(" φ ", " η ", " w ")" =>
   (∫ g : C𝔽, (φ).val g * ideleClassNormTwist (η) (w) g ∂μ𝔽)
 
-/-- A zero that has another zero of its angular type on the line has a nearest one. -/
-private theorem pair_nearest (a : ℝ) (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the spacing bounds at pairs of zeros, #7406).
+A zero `a + iγ` on the line `Re = a` that has another zero `a + iγ'` of its angular type has a
+nearest one: a zero `a + iγ_q` of the type, other than itself, with `|γ_q - γ| ≤ |γ' - γ|` and
+`|γ_q - γ| ≤ |γ_r - γ|` for every zero `a + iγ_r` of the type other than `a + iγ`.
+Reconstruction: The paper does not state this; the zeros of one type at bounded height are
+finitely many (`lineSep_zeros_finite`), and the nearest is a minimum over a finite set. It was
+the private `pair_nearest` of this file. -/
+theorem lineSep_exists_nearestZero (a : ℝ) (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
     (p p' : PontryaginDual C₁ × ℝ) (hsame : p'.1 = p.1) (hne : p' ≠ p)
     (hz' : 0 < lorder(χ, a, p')) :
     ∃ q : PontryaginDual C₁ × ℝ, q.1 = p.1 ∧ q ≠ p ∧ 0 < lorder(χ, a, q) ∧
@@ -912,8 +919,11 @@ private theorem pair_nearest (a : ℝ) (χ : PontryaginDual C₁ → PontryaginD
   · push Not at hrd
     exact ht.2.2.trans hrd.le
 
-/-- From the order of a zero: either it is one or it is at least two. -/
-private theorem pair_order_cases {o : WithTop ℤ} (ho : o ≠ ⊤) (h0 : 0 < o) (h1 : o ≠ 1) :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the spacing bounds at pairs of zeros, #7406).
+A finite positive order other than one is at least two.
+Reconstruction: The paper does not state this; it is arithmetic in `WithTop ℤ`. It was the
+private `pair_order_cases` of this file. -/
+theorem lineSep_two_le_order_of_ne_one {o : WithTop ℤ} (ho : o ≠ ⊤) (h0 : 0 < o) (h1 : o ≠ 1) :
     (2 : WithTop ℤ) ≤ o := by
   obtain ⟨n, rfl⟩ := WithTop.ne_top_iff_exists.mp ho
   have h0' : (0 : ℤ) < n := WithTop.coe_lt_coe.mp h0
@@ -971,8 +981,8 @@ theorem lineMellinSpacing_half_of_simple_of_multiplePair (a : ℝ)
     calc CS * Real.sqrt |p'.2 - p.2| ≤ max CS 0 * Real.sqrt |p'.2 - p.2| :=
           mul_le_mul_of_nonneg_right (le_max_left _ _) hsd
       _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hsd
-  have h2 := pair_order_cases (lineTwo_order_ne_top _ _) hp h1
-  obtain ⟨q, hq1, hqne, hq0, hqd, hqmin⟩ := pair_nearest a χ p p' hsame hne hp'
+  have h2 := lineSep_two_le_order_of_ne_one (lineTwo_order_ne_top _ _) hp h1
+  obtain ⟨q, hq1, hqne, hq0, hqd, hqmin⟩ := lineSep_exists_nearestZero a χ p p' hsame hne hp'
   have hδ : 0 < |q.2 - p.2| := abs_pos.mpr (sub_ne_zero.mpr fun h ↦ hqne (Prod.ext hq1 h))
   have hsδ : Real.sqrt |q.2 - p.2| ≤ Real.sqrt |p'.2 - p.2| := Real.sqrt_le_sqrt hqd
   by_cases hq1' : lorder(χ, a, q) = 1
@@ -1007,7 +1017,7 @@ theorem lineMellinSpacing_half_of_simple_of_multiplePair (a : ℝ)
         _ ≤ B₁ * Real.sqrt |p'.2 - p.2| := le_mul_of_one_le_right hB₁ h1d
         _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hsd
   · -- Both zeros have order at least two: chunk D at the nearest pair.
-    have h2q := pair_order_cases (lineTwo_order_ne_top _ _) hq0 hq1'
+    have h2q := lineSep_two_le_order_of_ne_one (lineTwo_order_ne_top _ _) hq0 hq1'
     have h := hCD p q hq1 hqne h2 h2q hqmin
     rw [hsqrt] at h
     refine h.trans ?_
@@ -1092,10 +1102,14 @@ private theorem pair_block_apply {H : Type*} [NormedAddCommGroup H] [InnerProduc
       add_apply, ih]
     rfl
 
-/-- The row bound from a block of rank-one operators with trace norm at most `B`: if a vector `ρ`
-is seen by the functional of index `m₀` only, with value `κ = ‖ρ‖² > 0`, then
-`‖w m₀‖ κ^{1/2} ≤ B`. -/
-private theorem pair_row_bound' {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the rows of the geometric blocks, #7406).
+The row bound from a block `∑ₘ Λₘ(·) wₘ` of rank-one operators with trace norm at most `B`: if a
+vector `ρ` is seen by the functional of index `m₀` only, with value `κ = ‖ρ‖² > 0`, then
+`‖w m₀‖ κ^{1/2} ≤ B`.
+Reconstruction: The paper does not state this; the block applied to `ρ` is `κ w m₀`, and a
+nuclear operator moves `ρ` by at most its trace norm times `‖ρ‖`
+(`norm_apply_le_traceNorm_mul_norm`). It was the private `pair_row_bound'` of this file. -/
+theorem traceNorm_rankOneSum_row_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] {n : ℕ} (Λ : Fin n → StrongDual ℂ H) (w : Fin n → H) {B κ : ℝ}
     (hT : traceNorm (∑ m, (⟨(Λ m).smulRight (w m), smulRight_mem_nuclearEndomorphisms _ _⟩ :
       nuclearEndomorphisms H)) ≤ B) (ρ : H) (m₀ : Fin n) (h0 : ∀ m, m ≠ m₀ → Λ m ρ = 0)
@@ -1255,7 +1269,7 @@ private theorem lineFour_multiplePair_spacing_core (φ : BruhatCompactSupport C�
     apply Complex.ofReal_injective
     rw [Complex.ofReal_pow]
     exact h1.symm
-  have hrow := pair_row_bound' _ _ hT ρ m₀ h0 hκ hΛ hρn
+  have hrow := traceNorm_rankOneSum_row_le _ _ hT ρ m₀ h0 hκ hΛ hρn
   have hyrow : ‖y‖ * Real.sqrt (lineTwoScalar F * (Real.pi / 2)) ≤ max B₀ 0 := by
     subst hy hu₀; exact hrow
   -- Final arithmetic.

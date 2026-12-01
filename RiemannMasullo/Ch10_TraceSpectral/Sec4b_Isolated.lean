@@ -4,6 +4,7 @@ public import RiemannMasullo.Ch10_TraceSpectral.Sec4b
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobolev
 public import RiemannMasullo.ForMathlib.Analysis.Fourier.BesselHatEnergy
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSeparation
+public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineCapPairs
 import RiemannMasullo.Ch10_TraceSpectral.Sec1
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineTwo
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMid
@@ -2192,6 +2193,146 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_r
       e x f hχ he horder hb hline hfour (h x f hb)⟩⟩
 
 end RatTypes
+
+/-! ### `3 < s ≤ 5`, from a lower bound on the Hermite defect
+
+At width zero and `3 < s ≤ 5` the forward direction holds at every pair of zeros once the Hermite
+defect of the basis is bounded below (`LineCapHermiteDefect`, B1 of the scope note on #7406,
+`Sec4b_LineCapPairs`). Over `ℚ` the open statement is then equivalent to `LinePolySep`. -/
+
+section LineCapRat
+
+set_option quotPrecheck false
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
+
+local notation "Cℚ" => IdeleClassGroup (𝓞 ℚ) ℚ
+local notation "C₁ℚ" => (ideleClassNorm ℚ).ker
+
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s)
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev ℚ a hI hs₀
+local notation "H(" a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "Aφ(" φ ")" => hardySobolevTestAction (ideleClassTamagawaMeasure ℚ)
+  (continuousIdeleClassNorm ℚ) (-α) α s hI hs₀ φ
+local notation "Gₐ" => geometricProjection (F := ℚ) a hα hs₀
+local notation "order(" χ ", " a ", " z ")" =>
+  meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+    (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" χ ", " a ", " α ")" => {z : PontryaginDual C₁ℚ × ℝ × ℝ //
+  z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" χ ", " z ")" =>
+  spectralStripMultiplicity α s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jets(" χ ")" => SpectralStripJetIndex (F := ℚ) χ a α s
+local notation "jet(" χ ", " z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets(χ))
+local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := ℚ) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+local notation "geometricBlock(" φ ", " χ ", " x ", " f ", " z ")" =>
+  (∑ m : Fin (jetCount(χ, z)),
+    (⟨((f jet(χ, z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (Aφ(φ) (Sₐ(x jet(χ, z, m))))),
+      smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
+local notation "blocksBdd(" φ ", " χ ", " x ", " f ")" =>
+  BddAbove (range fun K : Finset zeros(χ, a, α) ↦
+    traceNorm (∑ z ∈ K, geometricBlock(φ, χ, x, f, z)))
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and `3 < s ≤ 5`: if the open
+statement holds for every test, with one Markushevich basis whose Hermite defect satisfies the
+lower bound `LineCapHermiteDefect`, then the zeros on the line `Re = a` are polynomially
+separated: the named statement `LinePolySep a χ` (S₁) holds. At `s = 4` this holds without the
+hypothesis on the defect (`…_line_four_linePolySep_rat`).
+Deviation: `linePolySep_of_blocks_bddAbove_line_sob_of_finite` over `ℚ` without its hypothesis
+`hfin`, which `rat_finite_angularTypes` proves. It is a consequence of the case `α = 0`,
+`3 < s ≤ 5` of the open statement, for every test, which stays open, and of B1
+(`LineCapHermiteDefect`), which is not a statement of the paper and is not proved in Lean.
+Reconstruction: The paper does not state the case of `ℚ`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect
+    (χ : PontryaginDual C₁ℚ → PontryaginDual Cℚ) (hχ : IsSpectralBasepointChoice χ)
+    (x : jets(χ) → H(a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(a, hα, hs))
+    (hb : Bases(χ, x, f)) (hline : α = 0) (hs3 : 3 < s) (hs5 : s ≤ 5)
+    (hdef : LineCapHermiteDefect a hα hs χ x)
+    (hbdd : ∀ ψ : BruhatCompactSupport Cℚ, blocksBdd(ψ, χ, x, f)) :
+    LinePolySep a χ :=
+  linePolySep_of_blocks_bddAbove_line_sob_of_finite a hα hs χ hχ x f hb hline hs3 hs5 hdef
+    (rat_finite_angularTypes χ hχ) hbdd
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and `3 < s ≤ 5`, for a
+basepoint choice `χ` trivial on the image of a norm section `τ` and a Markushevich basis `(x, f)`
+realizing the strip jets whose Hermite defect satisfies the lower bound `LineCapHermiteDefect`,
+three statements are equivalent:
+* the open statement `spectralStripGeometricKernel_blocks_bddAbove` for every test, with the
+  basis `(x, f)`;
+* polynomial separation of the zeros on the line `Re = a`, the named open statement S₁
+  (`LinePolySep a χ`);
+* the open statement for every test and every Markushevich basis realizing the strip jets.
+This is `spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_rat` at
+`3 < s ≤ 5`, under the hypothesis on the defect.
+Deviation: The forward direction rests on B1 (`LineCapHermiteDefect`) for the basis `(x, f)`,
+which is not a statement of the paper and is not proved in Lean; the backward direction,
+`lineSob_blocks_bddAbove_of_linePolySep`, needs the norm section `τ`. The open statement keeps
+its `sorry`, and so does S₁.
+Reconstruction: The paper does not state the case of `ℚ`. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect
+    (ha : 0 < a) (χ : PontryaginDual C₁ℚ → PontryaginDual Cℚ) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* Cℚ) (hτ : Function.RightInverse τ (ideleClassNorm ℚ))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1)
+    (x : jets(χ) → H(a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(a, hα, hs))
+    (hb : Bases(χ, x, f)) (hline : α = 0) (hs3 : 3 < s) (hs5 : s ≤ 5)
+    (hdef : LineCapHermiteDefect a hα hs χ x) :
+    ((∀ ψ : BruhatCompactSupport Cℚ, blocksBdd(ψ, χ, x, f)) ↔ LinePolySep a χ) ∧
+    (LinePolySep a χ ↔ ∀ (x' : jets(χ) → H(a, hα, hs)) (f' : jets(χ) → StrongDual ℂ H(a, hα, hs)),
+      Bases(χ, x', f') → ∀ ψ : BruhatCompactSupport Cℚ, blocksBdd(ψ, χ, x', f')) :=
+  ⟨⟨spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect a hα hs
+      χ hχ x f hb hline hs3 hs5 hdef,
+    fun hsep ψ ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
+      (by linarith) hsep⟩,
+  ⟨fun hsep x' f' hb' ψ ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x' f'
+      hb' hline (by linarith) hsep,
+    fun h ↦ spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect
+      a hα hs χ hχ x f hb hline hs3 hs5 hdef (h x f hb)⟩⟩
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and `3 < s ≤ 5`, for a
+basepoint choice `χ` trivial on the image of a norm section `τ`: if every Markushevich basis
+realizing the strip jets satisfies the lower bound `LineCapHermiteDefect` on its Hermite defect
+(B1 of the scope note on #7406), then the open statement
+`spectralStripGeometricKernel_blocks_bddAbove` for every test and every such basis is equivalent
+to polynomial separation of the zeros on the line `Re = a`, the named open statement S₁
+(`LinePolySep a χ`). At `s = 4` the equivalence holds without the hypothesis on the defect
+(`spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_rat`).
+Deviation: The frozen statement B6 of the scope note on #7406 is for every `s > 3`, without the
+hypothesis `hdef`; this is its case `s ≤ 5`, with B1 for every basis as a hypothesis. B1 is not
+a statement of the paper; it is certified on paper by interval arithmetic for `3 < s ≤ 9` and is
+not proved in Lean. The open statement keeps its `sorry`, and so does S₁.
+Reconstruction: The paper does not state the case of `ℚ`. `←` is
+`lineSob_blocks_bddAbove_of_linePolySep` (every `s > 2`); `→` is
+`linePolySep_of_blocks_bddAbove_line_sob_of_finite` at the basis of
+`spectralStripMarkushevichBasis`, with `rat_finite_angularTypes`. -/
+theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect (ha : 0 < a)
+    (χ : PontryaginDual C₁ℚ → PontryaginDual Cℚ) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* Cℚ) (hτ : Function.RightInverse τ (ideleClassNorm ℚ))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) (hline : α = 0) (hs3 : 3 < s) (hs5 : s ≤ 5)
+    (hdef : ∀ (x : jets(χ) → H(a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(a, hα, hs)),
+      Bases(χ, x, f) → LineCapHermiteDefect a hα hs χ x) :
+    (∀ (φ : BruhatCompactSupport Cℚ) (x : jets(χ) → H(a, hα, hs))
+        (f : jets(χ) → StrongDual ℂ H(a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
+      LinePolySep a χ := by
+  refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
+    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+  obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
+    (zero_le_one.trans hs.le)
+  exact spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect a hα
+    hs χ hχ x f ⟨hb, hD⟩ hline hs3 hs5 (hdef x f ⟨hb, hD⟩) (fun φ ↦ h φ x f ⟨hb, hD⟩)
+
+end LineCapRat
 
 end RiemannMasullo.Isolated
 
