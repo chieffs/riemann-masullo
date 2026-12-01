@@ -18,6 +18,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobSufficient
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourMultiple
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_RatTypes
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineCapDefectExact
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
 
@@ -2332,6 +2333,29 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect (ha : 0 < 
     (zero_le_one.trans hs.le)
   exact spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect a hα
     hs χ hχ x f ⟨hb, hD⟩ hline hs3 hs5 (hdef x f ⟨hb, hD⟩) (fun φ ↦ h φ x f ⟨hb, hD⟩)
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and `4 ≤ s ≤ 135/32`, for a
+basepoint choice `χ` trivial on the image of a norm section `τ`, the open statement
+`spectralStripGeometricKernel_blocks_bddAbove` for every test and every Markushevich basis
+realizing the strip jets is equivalent to polynomial separation of the zeros on the line
+`Re = a`, the named open statement S₁ (`LinePolySep a χ`). No hypothesis on the Hermite defect
+is needed: B1 holds on this range (`lineCapHermiteDefect_of_mem_Icc`).
+Deviation: The frozen statement B6 of the scope note on #7406 is for every `s > 3`; this is its
+case `4 ≤ s ≤ 135/32`. The open statement keeps its `sorry`, and so does S₁.
+Reconstruction: The paper does not state the case of `ℚ`. This is
+`blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect` with B1 from
+`lineCapHermiteDefect_of_mem_Icc`, which rests on the exact certificate of the scope note on
+#7406, checked in Lean (`lineCapDefectBound_of_mem_Icc`). -/
+theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_mem_Icc (ha : 0 < a)
+    (χ : PontryaginDual C₁ℚ → PontryaginDual Cℚ) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* Cℚ) (hτ : Function.RightInverse τ (ideleClassNorm ℚ))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) (hline : α = 0) (hs4 : 4 ≤ s) (hs' : s ≤ 135 / 32) :
+    (∀ (φ : BruhatCompactSupport Cℚ) (x : jets(χ) → H(a, hα, hs))
+        (f : jets(χ) → StrongDual ℂ H(a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
+      LinePolySep a χ :=
+  blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect a hα hs ha χ hχ τ hτ hχτ hline
+    (by linarith) (by linarith) fun x f hb ↦
+      lineCapHermiteDefect_of_mem_Icc a hα hs χ hχ x f hb hline hs4 hs'
 
 end LineCapRat
 
