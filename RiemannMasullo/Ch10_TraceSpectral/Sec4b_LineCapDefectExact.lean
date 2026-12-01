@@ -15,7 +15,8 @@ note on #7406, so B1 holds there with no hypothesis (`lineCapHermiteDefect_of_me
 The data are piecewise polynomials with dyadic coefficients on `[-2, 0)`, `[0, 1)`, `[1, 2)`, of
 degree `8`: the test function `χ` and the walls functions `f`, `f₀₀`. The profiles are their
 two-fold primitives `X`, `V`, `V₀` (`HomSob.prim2`), and `μ = 0`. With `δ = s/2 - 2 ∈ [0, 7/64]`:
-- `2π ∫ |τ|^s |X̂|² = ∫ g |τ|^{2δ}` with `g = 2π |χ̂|²`, since `χ̂ = -τ² X̂`; the same for `V`, `V₀`;
+- `2π ∫ |τ|^s |X̂|² = ∫ g |τ|^{2δ}` with `g = 2π |χ̂|²`, since `χ̂ = -τ² X̂`; the same for `V`
+  and `V₀`;
 - `t ↦ ∫ g |τ|^t` is convex, so on `[0, 7/64]` it is at most its larger endpoint value
   (`integral_mul_abs_rpow_le_max`, `integral_pair_le_max`, the latter for `D` with the term
   `-2⟨Ψ, χ⟩` and the order `-2δ` for `Ψ`);
@@ -326,19 +327,19 @@ private theorem lcExact_psi_eq {t : ℝ} (ht : t ≠ 0) : lineCapPsi 0 t = pwFun
   simp only [lineCapPsi, psiPieces, pwFun_cons, pwFun_nil, Piece.toFun, rEval_cons, rEval_nil]
   push_cast
   rcases lt_or_gt_of_ne ht with h | h
-  · rw [if_neg (fun h' ↦ by linarith [h'.1]), if_neg (fun h' ↦ by linarith [h'.1]),
-      if_neg (fun h' ↦ by linarith [h'.1])]
+  · rw [ite_eq_right (fun h' ↦ by linarith [h'.1]), ite_eq_right (fun h' ↦ by linarith [h'.1]),
+      ite_eq_right (fun h' ↦ by linarith [h'.1])]
     ring
   · by_cases h1 : t < 1
-    · rw [if_pos ⟨h, by linarith⟩, if_pos ⟨h.le, h1⟩, if_neg (fun h' ↦ by linarith [h'.1]),
+    · rw [ite_eq_left ⟨h, by linarith⟩, ite_eq_left ⟨h.le, h1⟩, ite_eq_right (fun h' ↦ by linarith [h'.1]),
         abs_of_neg (by linarith)]
       ring
     · by_cases h2 : t < 2
-      · rw [if_pos ⟨h, h2⟩, if_neg (fun h' ↦ h1 h'.2), if_pos ⟨by linarith, h2⟩,
+      · rw [ite_eq_left ⟨h, h2⟩, ite_eq_right (fun h' ↦ h1 h'.2), ite_eq_left ⟨by linarith, h2⟩,
           abs_of_nonneg (by linarith)]
         ring
-      · rw [if_neg (fun h' ↦ h2 h'.2), if_neg (fun h' ↦ by linarith [h'.2]),
-          if_neg (fun h' ↦ h2 h'.2)]
+      · rw [ite_eq_right (fun h' ↦ h2 h'.2), ite_eq_right (fun h' ↦ by linarith [h'.2]),
+          ite_eq_right (fun h' ↦ h2 h'.2)]
         ring
 
 /-- The transform of `Ψ` is that of its piece list. -/
@@ -360,7 +361,8 @@ private theorem lcExact_gP :
       Integrable (fun τ ↦ 2 * Real.pi * ‖angularInvFourier (pwFunC (psiPieces 0)) τ‖ ^ 2 *
         |τ| ^ (-2 * (7 / 64 : ℝ))) ∧
       (∫ τ, 2 * Real.pi * ‖angularInvFourier (pwFunC (psiPieces 0)) τ‖ ^ 2 *
-        |τ| ^ (-2 * (7 / 64 : ℝ))) ≤ (1 / 6 : ℝ) ^ (1 - 7 / 64 : ℝ) * (1 / 60 : ℝ) ^ (7 / 64 : ℝ) := by
+        |τ| ^ (-2 * (7 / 64 : ℝ))) ≤
+        (1 / 6 : ℝ) ^ (1 - 7 / 64 : ℝ) * (1 / 60 : ℝ) ^ (7 / 64 : ℝ) := by
   have hπ := Real.pi_pos
   have hd : ∀ t ∉ (knots lcPsi1).toFinset,
       HasDerivAt (pwFun lcPsi1) (pwFun (psiPieces 0) t) t := fun t ht ↦ by

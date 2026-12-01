@@ -115,9 +115,13 @@ def LineCapDefectBound (s : ℝ) : Prop :=
     (D + lineCapEc s * η₀ ^ 2 * Wx) * (N + lineCapEc s * η₀ ^ 2 * WV) ≤ (1 / 2 - μ - 2 * L) ^ 2 ∧
     (D + lineCapEc s * η₀ ^ 2 * Wx) * (N₀ + lineCapEc s * η₀ ^ 2 * WV₀) ≤ (2 * F) ^ 2
 
-/-- The midpoint identity at cap size two: for `g` of class `C²`,
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the cap pairs, #7406). The midpoint identity at cap
+size two: for `g` of class `C²`,
 `g(1) = (g(0) + g(2))/2 - ((1 + 2μ)/4) (g'(2) - g'(0)) + ½ ∫₀² (|t - 1| - 1/2 + μ) g''(t) dt`
-(integration by parts on `[0, 1]` and `[1, 2]`). -/
+(integration by parts on `[0, 1]` and `[1, 2]`).
+Reconstruction: The paper gives no estimate for the geometric component (p. 472); this is the
+identity of §3.1 of the certificate of the scope note on #7406 (`ψ₂ = (|t - 1| - 1/2)/2`,
+`p = μ/2`). -/
 theorem lineCap_midpoint {g g' g'' : ℝ → ℂ} (μ : ℝ) (hg : ∀ t, HasDerivAt g (g' t) t)
     (hg' : ∀ t, HasDerivAt g' (g'' t) t) (hc : Continuous g'') :
     g 1 = (g 0 + g 2) / 2 - ((1 + 2 * μ) / 4 : ℂ) * (g' 2 - g' 0) +
@@ -159,20 +163,24 @@ theorem lineCap_midpoint {g g' g'' : ℝ → ℂ} (μ : ℝ) (hg : ∀ t, HasDer
     (hc.intervalIntegrable (μ := volume) _ _)
   have hftc1 : ∫ t in (0 : ℝ)..1, (-1 : ℂ) * g' t = -(g 1 - g 0) := by
     rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hg t) (hc'.intervalIntegrable (μ := volume) _ _)]
+      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hg t)
+        (hc'.intervalIntegrable (μ := volume) _ _)]
     ring
   have hftc2 : ∫ t in (1 : ℝ)..2, (1 : ℂ) * g' t = g 2 - g 1 := by
     rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hg t) (hc'.intervalIntegrable (μ := volume) _ _)]
+      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hg t)
+        (hc'.intervalIntegrable (μ := volume) _ _)]
     ring
   rw [← hsplit, h1, h2, hibp1, hibp2, hftc1, hftc2]
   push_cast
   ring
 
-/-- The midpoint identity read on the transform side: for every `τ`, with `m = γ + εη` and
-`γ' = γ + 2εη` (`ε = ±1`),
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the cap pairs, #7406). The midpoint identity read on
+the transform side: for every `τ`, with `m = γ + εη` and `γ' = γ + 2εη` (`ε = ±1`),
 `e^{imτ} - (e^{iγτ} + e^{iγ'τ})/2 + ((1 + 2μ)/4) (iεητ)(e^{iγ'τ} - e^{iγτ})
-  = -π η² τ² e^{iγτ} Ψ̂_μ(-εητ)`. -/
+  = -π η² τ² e^{iγτ} Ψ̂_μ(-εητ)`.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472); this is
+`lineCap_midpoint` for `g(y) = e^{i(γ + εηy)τ}`. -/
 theorem lineCap_midpoint_exp (μ : ℝ) {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (γ η τ : ℝ) :
     Complex.exp (((γ + ε * η : ℝ) : ℂ) * Complex.I * τ) -
         (Complex.exp ((γ : ℂ) * Complex.I * τ) +
@@ -185,7 +193,8 @@ theorem lineCap_midpoint_exp (μ : ℝ) {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (�
   have hεε : ε ^ 2 = 1 := by rcases hε with h | h <;> rw [h] <;> norm_num
   set a : ℂ := (γ : ℂ) * Complex.I * τ with ha
   set b : ℂ := Complex.I * ((ε * η * τ : ℝ) : ℂ) with hb
-  have hg (y : ℝ) : HasDerivAt (fun y : ℝ ↦ Complex.exp (a + b * y)) (b * Complex.exp (a + b * y)) y := by
+  have hg (y : ℝ) :
+      HasDerivAt (fun y : ℝ ↦ Complex.exp (a + b * y)) (b * Complex.exp (a + b * y)) y := by
     have h := (((Complex.ofRealCLM.hasDerivAt (x := y)).const_mul b).const_add a).cexp
     simp only [Complex.ofRealCLM_apply] at h
     convert h using 1
@@ -465,7 +474,8 @@ private theorem lineCap_weighted_integrable {s η : ℝ} (hs3 : 3 < s) (hs5 : s 
     unfold lineCapHat
     exact measurable_angularInvFourier (Complex.measurable_ofReal.comp hWm)
   have hpt (σ : ℝ) : ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2) ≤
-      |σ| ^ s * ‖lineCapHat W σ‖ ^ 2 + lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat W σ‖ ^ 2) := by
+      |σ| ^ s * ‖lineCapHat W σ‖ ^ 2 +
+        lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat W σ‖ ^ 2) := by
     have h := lineCap_finiteGap_weight_le (δ := s / 2 - 2) hη hη1 (by linarith) (by linarith) σ
     rw [show 2 + (s / 2 - 2) = s / 2 by ring, show 2 * (s / 2) = s by ring] at h
     have hn : 0 ≤ ‖lineCapHat W σ‖ ^ 2 := by positivity
@@ -685,7 +695,8 @@ private theorem lineCap_trVec {s : ℝ} (hs3 : 3 < s) (θ : PontryaginDual C𝔽
         have : (p : ℝ) ≤ 1 := by exact_mod_cast hp
         linarith)
       refine h.congr (ae_of_all _ fun τ ↦ ?_)
-      have hΦ : ‖(Complex.I * (τ : ℂ)) ^ p * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ))‖ ^ 2 =
+      have hΦ :
+          ‖(Complex.I * (τ : ℂ)) ^ p * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ))‖ ^ 2 =
           τ ^ (2 * p) := by
         rw [norm_mul, norm_pow, hn, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
           one_mul, mul_one, ← abs_pow, sq_abs, ← pow_mul, mul_comm]
@@ -726,7 +737,8 @@ private theorem lineCap_Yvec {s : ℝ} (hs3 : 3 < s) (θ : PontryaginDual C𝔽)
     ring
   · have hac := (lineTwo_ac (F := F) 0 s).ae_le
     filter_upwards [hem, he0, he2, hf0, hf2,
-      hac (Lp.coeFn_add (rm - ((1 / 2 : ℝ) : ℂ) • r0 - ((1 / 2 : ℝ) : ℂ) • r2) ((c : ℂ) • (d2 - d0))),
+      hac (Lp.coeFn_add (rm - ((1 / 2 : ℝ) : ℂ) • r0 - ((1 / 2 : ℝ) : ℂ) • r2)
+        ((c : ℂ) • (d2 - d0))),
       hac (Lp.coeFn_sub (rm - ((1 / 2 : ℝ) : ℂ) • r0) (((1 / 2 : ℝ) : ℂ) • r2)),
       hac (Lp.coeFn_sub rm (((1 / 2 : ℝ) : ℂ) • r0)),
       hac (Lp.coeFn_smul ((1 / 2 : ℝ) : ℂ) r0), hac (Lp.coeFn_smul ((1 / 2 : ℝ) : ℂ) r2),
@@ -737,8 +749,7 @@ private theorem lineCap_Yvec {s : ℝ} (hs3 : 3 < s) (θ : PontryaginDual C𝔽)
     rw [h1, h2, h3, h4, h5]
     simp only [lineCapPhi, pow_zero, one_mul, pow_one, star_sub, star_add, star_mul', star_div₀,
       hc]
-    simp only [Complex.star_def, map_ofNat, map_one, map_add, map_mul, Complex.conj_ofReal,
-      Complex.conj_I]
+    simp only [Complex.star_def, map_ofNat, map_one, Complex.conj_ofReal, Complex.conj_I]
     push_cast
     ring
 
@@ -772,7 +783,8 @@ private theorem lineCap_profVec {s : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (θ : Po
   obtain ⟨X, hX⟩ := lineSob_exists_profile (F := F) (by linarith) θ hadm
   refine ⟨X, hX, hadm, ?_⟩
   have hm : Measurable (lineFourLogProfile F (lineCapProf κ W ε γ η)) :=
-    measurable_const.mul (measurable_angularInvFourier (lineCapProf_contDiff hW.1).continuous.measurable)
+    measurable_const.mul
+      (measurable_angularInvFourier (lineCapProf_contDiff hW.1).continuous.measurable)
   rw [lineSob_norm_sq s X (fun y ↦ star (θ y : ℂ)) (fun y ↦ by simp) _ hm hX]
   have hpt' (τ : ℝ) : ‖lineFourLogProfile F (lineCapProf κ W ε γ η) τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) =
       ((lineTwoScalar F : ℝ)⁻¹) ^ 2 * (‖κ‖ ^ 2 * η ^ 2 * (η ^ s)⁻¹ * G (ε * η * τ)) := by
@@ -811,17 +823,17 @@ private theorem lineCap_profVec_coord (χ : PontryaginDual C₁ → PontryaginDu
     linarith
   have hcoord := lineSob_coord a hα hI hs₀ (by linarith) χ hχ f hb.2 l hadm hX
   by_cases hω : l.val.1 = ω
-  · rw [if_pos hω, hcoord, if_pos hω]
+  · rw [ite_eq_left hω, hcoord, ite_eq_left hω]
     have hder (t : ℝ) : deriv (lineCapProf κ W ε γ η) t =
         κ * ((ε / η * deriv W (ε * (t - γ) / η) : ℝ) : ℂ) :=
       (lineCapProf_hasDerivAt hd t).deriv
     by_cases hγ : l.val.2.2.1 = γ
-    · rw [if_pos hγ, hγ]
+    · rw [ite_eq_left hγ, hγ]
       interval_cases hkk : l.val.2.2.2
       · simp [lineCapProf]
-      · simp only [one_ne_zero, if_false, pow_one, iteratedDeriv_one, hder, sub_self, mul_zero,
+      · simp only [one_ne_zero, ite_false, pow_one, iteratedDeriv_one, hder, sub_self, mul_zero,
           zero_div]
-    · rw [if_neg hγ]
+    · rw [ite_eq_right hγ]
       split_ifs with hfar
       · have hz (t : ℝ) (ht : 2 * η ≤ |t - γ|) : lineCapProf κ W ε γ η t = 0 :=
           lineCapProf_eq_zero hε hη hW.2 ht
@@ -834,7 +846,7 @@ private theorem lineCap_profVec_coord (χ : PontryaginDual C₁ → PontryaginDu
           rw [lineCap_deriv_eq_zero hd hW.2 h2]
           simp
       · rfl
-  · rw [if_neg hω, hcoord, if_neg hω]
+  · rw [ite_eq_right hω, hcoord, ite_eq_right hω]
 
 /-- `‖z + w‖² = ‖z‖² + 2 Re(z conj w) + ‖w‖²`. -/
 private theorem lineCap_norm_add_sq (z w : ℂ) :
@@ -1193,16 +1205,16 @@ private theorem lineCap_core (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
   have hne : γ + 2 * (ε * η) ≠ γ := fun h ↦ hεη (by linarith)
   -- the data of the transform at `γ` and `γ'`
   have hd0 : tr(Sₐ(q), χ ω, γ) = A₀ := by
-    rw [← lineCap_jet0 a hα hs χ x f hb j₀ h₀, hmk, hq, if_pos ⟨h₀.1, h₀.2.1⟩, if_pos h₀.2.2]
+    rw [← lineCap_jet0 a hα hs χ x f hb j₀ h₀, hmk, hq, ite_eq_left ⟨h₀.1, h₀.2.1⟩, ite_eq_left h₀.2.2]
   have hd1 : tr'(Sₐ(q), χ ω, γ) = Complex.I * A₁ := by
-    rw [lineCap_jet1 a hα hs χ x f hb j₁ h₁, hmk, hq, if_pos ⟨h₁.1, h₁.2.1⟩,
-      if_neg (by rw [h₁.2.2]; exact one_ne_zero)]
+    rw [lineCap_jet1 a hα hs χ x f hb j₁ h₁, hmk, hq, ite_eq_left ⟨h₁.1, h₁.2.1⟩,
+      ite_eq_right (by rw [h₁.2.2]; exact one_ne_zero)]
   have hd0' : tr(Sₐ(q), χ ω, γ + 2 * (ε * η)) = 0 := by
     rw [← lineCap_jet0 a hα hs χ x f hb j₀' h₀', hmk, hq,
-      if_neg (fun h ↦ hne (h₀'.2.1.symm.trans h.2))]
+      ite_eq_right (fun h ↦ hne (h₀'.2.1.symm.trans h.2))]
   have hd1' : tr'(Sₐ(q), χ ω, γ + 2 * (ε * η)) = 0 := by
     rw [lineCap_jet1 a hα hs χ x f hb j₁' h₁', hmk, hq,
-      if_neg (fun h ↦ hne (h₁'.2.1.symm.trans h.2)), mul_zero]
+      ite_eq_right (fun h ↦ hne (h₁'.2.1.symm.trans h.2)), mul_zero]
   -- the residual vector, orthogonal to the lift
   obtain ⟨Z, X, hX, hadmX, hZ, hDD, hZn⟩ :=
     lineCap_Zvec hs3 hs5 (χ ω) μ hε hη hη1 hxx hP hx1 hx2 hD hWx
@@ -1210,12 +1222,12 @@ private theorem lineCap_core (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
     refine lineMid_eq_of_coords x f hb.1 (fun l ↦ ?_)
     rw [map_zero, lineCap_profVec_coord a hα hs χ hχ x f hb hs3 hs5 hxx hε hη hadmX hX l]
     by_cases hω : l.val.1 = ω
-    · rw [if_pos hω]
+    · rw [ite_eq_left hω]
       by_cases hγ : l.val.2.2.1 = γ
-      · rw [if_pos hγ]
+      · rw [ite_eq_left hγ]
         split_ifs <;> simp [hx0, hxd]
-      · rw [if_neg hγ, if_pos (hgap l hω hγ)]
-    · rw [if_neg hω]
+      · rw [ite_eq_right hγ, ite_eq_left (hgap l hω hγ)]
+    · rw [ite_eq_right hω]
   have hXv : ⟪X, Sₐ(q)⟫_ℂ = 0 :=
     Submodule.inner_right_of_mem_orthogonal ((Submodule.Quotient.mk_eq_zero _).mp hX0) hv
   -- the competitor with the data of `q`
@@ -1225,14 +1237,14 @@ private theorem lineCap_core (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
     refine lineMid_eq_of_coords x f hb.1 (fun l ↦ ?_)
     rw [lineCap_profVec_coord a hα hs χ hχ x f hb hs3 hs5 hW hε hη hadmV hV l, hq]
     by_cases hω : l.val.1 = ω
-    · rw [if_pos hω]
+    · rw [ite_eq_left hω]
       by_cases hγ : l.val.2.2.1 = γ
-      · rw [if_pos hγ, if_pos (And.intro hω hγ)]
+      · rw [ite_eq_left hγ, ite_eq_left (And.intro hω hγ)]
         split_ifs
         · exact hA₀
         · exact hA₁
-      · rw [if_neg hγ, if_pos (hgap l hω hγ), if_neg (fun h ↦ hγ h.2)]
-    · rw [if_neg hω, if_neg (fun h ↦ hω h.1)]
+      · rw [ite_eq_right hγ, ite_eq_left (hgap l hω hγ), ite_eq_right (fun h ↦ hγ h.2)]
+    · rw [ite_eq_right hω, ite_eq_right (fun h ↦ hω h.1)]
   have hvV : ‖Sₐ(q)‖ ≤ ‖V‖ := lineFour_lift_norm_le _ q V hVq
   -- the pairing
   have hinner : tr(Sₐ(q), χ ω, γ + ε * η) -
@@ -1289,21 +1301,21 @@ private theorem lineCap_coords_two (χ : PontryaginDual C₁ → PontryaginDual 
         (Prod.ext (h2.trans hj.2.1.symm) (h3.trans hj.2.2.symm))))
   rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, hδ, hδ]
   by_cases hl : l.val.1 = ω ∧ l.val.2.2.1 = γ
-  · rw [if_pos hl]
+  · rw [ite_eq_left hl]
     by_cases hk : l.val.2.2.2 = 0
-    · rw [if_pos hk, if_pos ((hjet j₀ 0 h₀).mpr ⟨hl.1, hl.2, hk⟩),
-        if_neg (fun h ↦ by have := ((hjet j₁ 1 h₁).mp h).2.2; omega)]
+    · rw [ite_eq_left hk, ite_eq_left ((hjet j₀ 0 h₀).mpr ⟨hl.1, hl.2, hk⟩),
+        ite_eq_right (fun h ↦ by have := ((hjet j₁ 1 h₁).mp h).2.2; omega)]
       ring
     · have hk1 : l.val.2.2.2 = 1 := by
         have h := (lineSob_jetIndex_data χ l).2
         have h' : (l.val.2.2.2 : ℝ) < 2 := by linarith
         have : l.val.2.2.2 < 2 := by exact_mod_cast h'
         omega
-      rw [if_neg hk, if_neg (fun h ↦ hk ((hjet j₀ 0 h₀).mp h).2.2),
-        if_pos ((hjet j₁ 1 h₁).mpr ⟨hl.1, hl.2, hk1⟩)]
+      rw [ite_eq_right hk, ite_eq_right (fun h ↦ hk ((hjet j₀ 0 h₀).mp h).2.2),
+        ite_eq_left ((hjet j₁ 1 h₁).mpr ⟨hl.1, hl.2, hk1⟩)]
       ring
-  · rw [if_neg hl, if_neg (fun h ↦ hl ⟨((hjet j₀ 0 h₀).mp h).1, ((hjet j₀ 0 h₀).mp h).2.1⟩),
-      if_neg (fun h ↦ hl ⟨((hjet j₁ 1 h₁).mp h).1, ((hjet j₁ 1 h₁).mp h).2.1⟩)]
+  · rw [ite_eq_right hl, ite_eq_right (fun h ↦ hl ⟨((hjet j₀ 0 h₀).mp h).1, ((hjet j₀ 0 h₀).mp h).2.1⟩),
+      ite_eq_right (fun h ↦ hl ⟨((hjet j₁ 1 h₁).mp h).1, ((hjet j₁ 1 h₁).mp h).2.1⟩)]
     ring
 
 /-- The transform at `t` of the lift is linear in the vector of the quotient. -/
@@ -1421,7 +1433,7 @@ private theorem lineCap_defect_of_bound (χ : PontryaginDual C₁ → Pontryagin
   have hA₁ : -Complex.I * (((ε * η : ℝ) : ℂ) * ((ε / η * deriv V 0 : ℝ) : ℂ)) = Complex.I := by
     have e : ε * η * (ε / η * deriv V 0) = -1 := by
       rw [hVd]
-      rcases hε with rfl | rfl <;> field_simp <;> ring
+      rcases hε with rfl | rfl <;> field_simp
     rw [← Complex.ofReal_mul, e]
     push_cast
     ring
@@ -1522,7 +1534,8 @@ local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f
     (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
       (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
 
-/-- Paper: Theorem 10.4.3.5(2), p. 472 (the forward direction at width zero and `3 < s ≤ 5`, #7406).
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the forward direction at width zero and `3 < s ≤ 5`,
+#7406).
 At width zero and `3 < s ≤ 5`, the bound `LineCapDefectBound s` on the one-dimensional model
 gives B1, `LineCapHermiteDefect`, for every Markushevich basis realizing the strip jets, with
 `c = min (L/2) (1/(1/2 + F))` and the `η₀` of the bound.

@@ -188,7 +188,8 @@ theorem integral_re_angularInvFourier_mul_star {g h : ℝ → ℂ} (hg₁ : Inte
   have hm₂ := hg₂.sub hh₂
   have hUp (τ : ℝ) : angularInvFourier (g + h) τ = angularInvFourier g τ + angularInvFourier h τ :=
     angularInvFourier_add_of_integrable hg₁ hh₁ τ
-  have hUm (τ : ℝ) : angularInvFourier (g - h) τ = angularInvFourier g τ - angularInvFourier h τ := by
+  have hUm (τ : ℝ) :
+      angularInvFourier (g - h) τ = angularInvFourier g τ - angularInvFourier h τ := by
     rw [sub_eq_add_neg, angularInvFourier_add_of_integrable hg₁ hh₁.neg, angularInvFourier_neg,
       ← sub_eq_add_neg]
   have ip := integrable_norm_angularInvFourier_sq hp₁ hp₂
