@@ -18,6 +18,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobSufficient
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourMultiple
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_RatTypes
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSepTypes
 
 /-! # The geometric part of the projective kernel in Theorem 10.4.3.5 -/
 
@@ -2195,6 +2196,126 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_r
 
 end RatTypes
 
+/-! ### Every number field: the case `s = 4`
+
+`linePolySep_test_of_forall_spacing_of_basepoint` (`Sec4b_LineSepTypes`) gives the forward
+direction with no hypothesis on the angular types, so the equivalence above holds over every
+number field. -/
+
+section AllFieldsFour
+
+set_option quotPrecheck false
+
+open UniformSpace
+open scoped TensorProduct
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
+
+variable {F : Type*} [Field F] [NumberField F]
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s) (ha : 0 < a)
+  (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual (IdeleClassGroup (𝓞 F) F))
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev F a hI hs₀
+local notation "H(" F ", " a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "Gₐ" => geometricProjection (F := F) a hα hs₀
+local notation "order(" χ ", " a ", " z ")" => meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+  (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" F ", " χ ", " a ", " α ")" =>
+  {z : PontryaginDual (ideleClassNorm F).ker × ℝ × ℝ // z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" z ")" =>
+  spectralStripMultiplicity α s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jets" => SpectralStripJetIndex (F := F) χ a α s
+local notation "jet(" z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets)
+local notation "Bases(" x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+local notation "blockOf(" ψ ", " x ", " f ", " z ")" =>
+  (∑ m : Fin (jetCount(z)),
+    (⟨((f jet(z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (hardySobolevTestAction
+        (ideleClassTamagawaMeasure F) (continuousIdeleClassNorm F) (-α) α s hI hs₀ ψ
+        (Sₐ(x jet(z, m))))),
+      smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
+
+variable (eχ : PontryaginDual (ideleClassNorm F).ker ↪ ℕ) (e : zeros(F, χ, a, α) ↪ ℕ × ℕ)
+  (x : SpectralStripJetIndex χ a α s → H(F, a, hα, hs))
+  (f : SpectralStripJetIndex χ a α s → StrongDual ℂ H(F, a, hα, hs))
+  (hχ : IsSpectralBasepointChoice χ) (he : ∀ z, (e z).1 = eχ z.val.1)
+  (horder : ∀ z z' : zeros(F, χ, a, α), z.val.1 = z'.val.1 → (e z).2 ≤ (e z').2 →
+    |z.val.2.2| ≤ |z'.val.2.2|)
+  (hb : IsSpectralMarkushevichBasis x f ∧ ∀ j,
+    spectralSobolevDualEmbedding F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+
+include ha hχ he horder hb
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and Sobolev order
+four, if the open statement holds for every test, with one Markushevich basis, then the zeros on
+the line `Re = a` are polynomially separated: the named statement `LinePolySep a χ` (S₁) holds.
+Deviation: `spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep` without its
+hypothesis `hfin`, from `linePolySep_test_of_forall_spacing_of_basepoint` (`Sec4b_LineSepTypes`).
+It is a consequence of the case `α = 0`, `s = 4` of the open statement, for every test, which
+stays open.
+Reconstruction: The paper does not state this. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_of_basepoint
+    (hline : α = 0) (hfour : s = 4)
+    (hbdd : ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+        traceNorm (∑ z ∈ K, blockOf(ψ, x, f, z)))) :
+    LinePolySep a χ := fun φ₀ ↦ by
+  obtain ⟨c, hc, N, hN⟩ := linePolySep_test_of_forall_spacing_of_basepoint a hχ (θ := 1 / 2)
+    (by norm_num) (fun _ _ ↦ True)
+    (fun ψ ↦ (spectralStripGeometricKernel_blocks_bddAbove_line_four_lineMellinSpacing
+      a hα hs ha χ eχ e x f hχ he horder hb hline hfour ψ (hbdd ψ)).imp
+        fun _ hC p p' h1 h2 h3 h4 _ ↦ hC p p' h1 h2 h3 h4) φ₀
+  exact ⟨c, hc, N, fun p p' h1 h2 h3 h4 h5 ↦ hN p p' h1 h2 h3 h4 trivial h5⟩
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and Sobolev order
+four, for a basepoint choice `χ` trivial on the image of a norm section `τ` and a Markushevich
+basis `(x, f)` realizing the strip jets with enumerations `eχ`, `e` as in this section, three
+statements are equivalent:
+* the open statement `spectralStripGeometricKernel_blocks_bddAbove` for every test, with the
+  basis `(x, f)`;
+* polynomial separation of the zeros on the line `Re = a`, the named open statement S₁
+  (`LinePolySep a χ`);
+* the open statement for every test and every Markushevich basis realizing the strip jets.
+So the case `α = 0`, `s = 4` of the open statement is exactly S₁.
+Deviation: `spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep_rat` over
+every number field. The forward direction is
+`spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_of_basepoint`, which needs no
+hypothesis on the angular types; the backward direction, `lineFour_blocks_bddAbove_of_linePolySep`,
+needs the norm section `τ`. The open statement keeps its `sorry`, and so does S₁.
+Reconstruction: The paper does not state this. -/
+theorem spectralStripGeometricKernel_blocks_bddAbove_line_four_iff_linePolySep
+    (hline : α = 0) (hfour : s = 4) (τ : ℝ≥0ˣ →ₜ* IdeleClassGroup (𝓞 F) F)
+    (hτ : Function.RightInverse τ (ideleClassNorm F)) (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) :
+    ((∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+      BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+        traceNorm (∑ z ∈ K, blockOf(ψ, x, f, z)))) ↔ LinePolySep a χ) ∧
+    (LinePolySep a χ ↔ ∀ (x' : jets → H(F, a, hα, hs)) (f' : jets → StrongDual ℂ H(F, a, hα, hs)),
+      Bases(x', f') → ∀ ψ : BruhatCompactSupport (IdeleClassGroup (𝓞 F) F),
+        BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+          traceNorm (∑ z ∈ K, blockOf(ψ, x', f', z)))) :=
+  ⟨⟨spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_of_basepoint a hα hs ha χ
+      eχ e x f hχ he horder hb hline hfour,
+    fun hsep ψ ↦ lineFour_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
+      hfour hsep⟩,
+  ⟨fun hsep x' f' hb' ψ ↦ lineFour_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x' f'
+      hb' hline hfour hsep,
+    fun h ↦ spectralStripGeometricKernel_blocks_bddAbove_line_four_linePolySep_of_basepoint a hα hs
+      ha χ eχ e x f hχ he horder hb hline hfour (h x f hb)⟩⟩
+
+end AllFieldsFour
+
 /-! ### `3 < s ≤ 5`, from a lower bound on the Hermite defect
 
 At width zero and `3 < s ≤ 5` the forward direction holds at every pair of zeros once the Hermite
@@ -2334,6 +2455,111 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect (ha : 0 < 
     hs χ hχ x f ⟨hb, hD⟩ hline hs3 hs5 (hdef x f ⟨hb, hD⟩) (fun φ ↦ h φ x f ⟨hb, hD⟩)
 
 end LineCapRat
+
+section LineCapAllFields
+
+set_option quotPrecheck false
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
+
+variable {F : Type*} [Field F] [NumberField F]
+
+local notation "CF" => IdeleClassGroup (𝓞 F) F
+local notation "C₁F" => (ideleClassNorm F).ker
+
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s)
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev F a hI hs₀
+local notation "H(" F ", " a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "Aφ(" φ ")" => hardySobolevTestAction (ideleClassTamagawaMeasure F)
+  (continuousIdeleClassNorm F) (-α) α s hI hs₀ φ
+local notation "Gₐ" => geometricProjection (F := F) a hα hs₀
+local notation "order(" χ ", " a ", " z ")" =>
+  meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+    (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" F ", " χ ", " a ", " α ")" => {z : PontryaginDual C₁F × ℝ × ℝ //
+  z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" χ ", " z ")" =>
+  spectralStripMultiplicity α s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jets(" χ ")" => SpectralStripJetIndex (F := F) χ a α s
+local notation "jet(" χ ", " z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets(χ))
+local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+local notation "geometricBlock(" φ ", " χ ", " x ", " f ", " z ")" =>
+  (∑ m : Fin (jetCount(χ, z)),
+    (⟨((f jet(χ, z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (Aφ(φ) (Sₐ(x jet(χ, z, m))))),
+      smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
+local notation "blocksBdd(" φ ", " χ ", " x ", " f ")" =>
+  BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+    traceNorm (∑ z ∈ K, geometricBlock(φ, χ, x, f, z)))
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and `3 < s ≤ 5`:
+if the open statement holds for every test, with one Markushevich basis whose Hermite defect
+satisfies the lower bound `LineCapHermiteDefect`, then the zeros on the line `Re = a` are
+polynomially separated: the named statement `LinePolySep a χ` (S₁) holds.
+Deviation: `linePolySep_of_blocks_bddAbove_line_sob_of_finite` without its hypothesis `hfin`,
+from `linePolySep_test_of_forall_spacing_of_basepoint` (`Sec4b_LineSepTypes`). It is a
+consequence of the case `α = 0`, `3 < s ≤ 5` of the open statement, for every test, which stays
+open, and of B1 (`LineCapHermiteDefect`), which is not a statement of the paper and is not proved
+in Lean.
+Reconstruction: The paper does not state this. -/
+theorem linePolySep_of_blocks_bddAbove_line_sob_of_basepoint
+    (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual (IdeleClassGroup (𝓞 F) F))
+    (hχ : IsSpectralBasepointChoice χ)
+    (x : jets(χ) → H(F, a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs))
+    (hb : Bases(χ, x, f)) (hline : α = 0) (hs3 : 3 < s) (hs5 : s ≤ 5)
+    (hdef : LineCapHermiteDefect a hα hs χ x)
+    (hbdd : ∀ ψ : BruhatCompactSupport CF, blocksBdd(ψ, χ, x, f)) :
+    LinePolySep a χ := by
+  obtain ⟨θ, hθ, hsp⟩ := lineSob_lineMellinSpacing_of_blocks_bddAbove (F := F) a hα hs hs3 hs5
+  intro φ₀
+  obtain ⟨c, hc, N, hN⟩ := linePolySep_test_of_forall_spacing_of_basepoint a hχ hθ
+    (fun _ _ ↦ True) (fun φ ↦ (hsp φ χ hχ x f hb hline hdef (hbdd φ)).imp
+      fun _ hC p p' h1 h2 h3 h4 _ ↦ hC p p' h1 h2 h3 h4) φ₀
+  exact ⟨c, hc, N, fun p p' h1 h2 h3 h4 h5 ↦ hN p p' h1 h2 h3 h4 trivial h5⟩
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and `3 < s ≤ 5`,
+for a basepoint choice `χ` trivial on the image of a norm section `τ`: if every Markushevich basis
+realizing the strip jets satisfies the lower bound `LineCapHermiteDefect` on its Hermite defect
+(B1 of the scope note on #7406), then the open statement
+`spectralStripGeometricKernel_blocks_bddAbove` for every test and every such basis is equivalent
+to polynomial separation of the zeros on the line `Re = a`, the named open statement S₁
+(`LinePolySep a χ`).
+Deviation: `blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect` over every number
+field. The frozen statement B6 of the scope note on #7406 is for every `s > 3`, without the
+hypothesis `hdef`; this is its case `s ≤ 5`, with B1 for every basis as a hypothesis. B1 is not
+a statement of the paper and is not proved in Lean. The open statement keeps its `sorry`, and so
+does S₁.
+Reconstruction: The paper does not state this. `←` is `lineSob_blocks_bddAbove_of_linePolySep`
+(every `s > 2`); `→` is `linePolySep_of_blocks_bddAbove_line_sob_of_basepoint` at the basis of
+`spectralStripMarkushevichBasis`. -/
+theorem blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect (ha : 0 < a)
+    (χ : PontryaginDual C₁F → PontryaginDual CF) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* CF) (hτ : Function.RightInverse τ (ideleClassNorm F))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) (hline : α = 0) (hs3 : 3 < s) (hs5 : s ≤ 5)
+    (hdef : ∀ (x : jets(χ) → H(F, a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)),
+      Bases(χ, x, f) → LineCapHermiteDefect a hα hs χ x) :
+    (∀ (φ : BruhatCompactSupport CF) (x : jets(χ) → H(F, a, hα, hs))
+        (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
+      LinePolySep a χ := by
+  refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
+    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+  obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
+    (zero_le_one.trans hs.le)
+  exact linePolySep_of_blocks_bddAbove_line_sob_of_basepoint a hα hs χ hχ x f ⟨hb, hD⟩ hline hs3
+    hs5 (hdef x f ⟨hb, hD⟩) (fun φ ↦ h φ x f ⟨hb, hD⟩)
+
+end LineCapAllFields
 
 end RiemannMasullo.Isolated
 
@@ -2635,5 +2861,113 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect_high (ha :
     (fun φ ↦ h φ x f ⟨hb, hD⟩)
 
 end LineCapHighRat
+
+section LineCapHighAllFields
+
+set_option quotPrecheck false
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
+
+variable {F : Type*} [Field F] [NumberField F]
+
+local notation "CF" => IdeleClassGroup (𝓞 F) F
+local notation "C₁F" => (ideleClassNorm F).ker
+
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s)
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev F a hI hs₀
+local notation "H(" F ", " a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "Aφ(" φ ")" => hardySobolevTestAction (ideleClassTamagawaMeasure F)
+  (continuousIdeleClassNorm F) (-α) α s hI hs₀ φ
+local notation "Gₐ" => geometricProjection (F := F) a hα hs₀
+local notation "order(" χ ", " a ", " z ")" =>
+  meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+    (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" F ", " χ ", " a ", " α ")" => {z : PontryaginDual C₁F × ℝ × ℝ //
+  z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" χ ", " z ")" =>
+  spectralStripMultiplicity α s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jets(" χ ")" => SpectralStripJetIndex (F := F) χ a α s
+local notation "jet(" χ ", " z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets(χ))
+local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+local notation "geometricBlock(" φ ", " χ ", " x ", " f ", " z ")" =>
+  (∑ m : Fin (jetCount(χ, z)),
+    (⟨((f jet(χ, z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (Aφ(φ) (Sₐ(x jet(χ, z, m))))),
+      smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
+local notation "blocksBdd(" φ ", " χ ", " x ", " f ")" =>
+  BddAbove (range fun K : Finset zeros(F, χ, a, α) ↦
+    traceNorm (∑ z ∈ K, geometricBlock(φ, χ, x, f, z)))
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and `5 < s ≤ 9`:
+if the open statement holds for every test, with one Markushevich basis that satisfies
+`LineCapHermiteDefect` and `LineCapHigherJetBound`, then the zeros on the line `Re = a` are
+polynomially separated: the named statement `LinePolySep a χ` (S₁) holds.
+Deviation: `linePolySep_of_blocks_bddAbove_line_sob_of_finite_high` without its hypothesis
+`hfin`, from `linePolySep_test_of_forall_spacing_of_basepoint` (`Sec4b_LineSepTypes`). It is a
+consequence of the case `α = 0`, `5 < s ≤ 9` of the open statement, for every test, which stays
+open, and of `LineCapHermiteDefect` and `LineCapHigherJetBound`, which are not statements of the
+paper and are not proved in Lean.
+Reconstruction: The paper does not state this. -/
+theorem linePolySep_of_blocks_bddAbove_line_sob_of_basepoint_high
+    (χ : PontryaginDual (ideleClassNorm F).ker → PontryaginDual (IdeleClassGroup (𝓞 F) F))
+    (hχ : IsSpectralBasepointChoice χ)
+    (x : jets(χ) → H(F, a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs))
+    (hb : Bases(χ, x, f)) (hline : α = 0) (hs5 : 5 < s) (hs9 : s ≤ 9)
+    (hdef : LineCapHermiteDefect a hα hs χ x) (hjet : LineCapHigherJetBound a hα hs χ x)
+    (hbdd : ∀ ψ : BruhatCompactSupport CF, blocksBdd(ψ, χ, x, f)) :
+    LinePolySep a χ := by
+  obtain ⟨θ, hθ, hsp⟩ := lineSob_lineMellinSpacing_of_blocks_bddAbove_high (F := F) a hα hs hs5
+    hs9
+  intro φ₀
+  obtain ⟨c, hc, N, hN⟩ := linePolySep_test_of_forall_spacing_of_basepoint a hχ hθ
+    (fun _ _ ↦ True) (fun φ ↦ (hsp φ χ hχ x f hb hline hdef hjet (hbdd φ)).imp
+      fun _ hC p p' h1 h2 h3 h4 _ ↦ hC p p' h1 h2 h3 h4) φ₀
+  exact ⟨c, hc, N, fun p p' h1 h2 h3 h4 h5 ↦ hN p p' h1 h2 h3 h4 trivial h5⟩
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over every number field, at width zero and `5 < s ≤ 9`,
+for a basepoint choice `χ` trivial on the image of a norm section `τ`: if every Markushevich basis
+realizing the strip jets satisfies the lower bound `LineCapHermiteDefect` on its Hermite defect
+and the bound `LineCapHigherJetBound` on its higher cap lifts, then the open statement
+`spectralStripGeometricKernel_blocks_bddAbove` for every test and every such basis is equivalent
+to polynomial separation of the zeros on the line `Re = a`, the named open statement S₁
+(`LinePolySep a χ`).
+Deviation: `blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect_high` over every number
+field. The frozen statement B6 of the scope note on #7406 is for every `s > 3`, without the
+hypotheses `hdef` and `hjet`; this is its case `5 < s ≤ 9`, with both for every basis as
+hypotheses. Neither is a statement of the paper, and neither is proved in Lean. The open
+statement keeps its `sorry`, and so does S₁.
+Reconstruction: The paper does not state this. `←` is `lineSob_blocks_bddAbove_of_linePolySep`
+(every `s > 2`); `→` is `linePolySep_of_blocks_bddAbove_line_sob_of_basepoint_high` at the basis
+of `spectralStripMarkushevichBasis`. -/
+theorem blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect_high (ha : 0 < a)
+    (χ : PontryaginDual C₁F → PontryaginDual CF) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* CF) (hτ : Function.RightInverse τ (ideleClassNorm F))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) (hline : α = 0) (hs5 : 5 < s) (hs9 : s ≤ 9)
+    (hdef : ∀ (x : jets(χ) → H(F, a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)),
+      Bases(χ, x, f) → LineCapHermiteDefect a hα hs χ x)
+    (hjet : ∀ (x : jets(χ) → H(F, a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)),
+      Bases(χ, x, f) → LineCapHigherJetBound a hα hs χ x) :
+    (∀ (φ : BruhatCompactSupport CF) (x : jets(χ) → H(F, a, hα, hs))
+        (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
+      LinePolySep a χ := by
+  refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
+    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+  obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
+    (zero_le_one.trans hs.le)
+  exact linePolySep_of_blocks_bddAbove_line_sob_of_basepoint_high a hα hs χ hχ x f ⟨hb, hD⟩ hline
+    hs5 hs9 (hdef x f ⟨hb, hD⟩) (hjet x f ⟨hb, hD⟩) (fun φ ↦ h φ x f ⟨hb, hD⟩)
+
+end LineCapHighAllFields
 
 end RiemannMasullo.Isolated
