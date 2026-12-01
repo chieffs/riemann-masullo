@@ -1,0 +1,359 @@
+module
+
+public import RiemannMasullo.ForMathlib.Analysis.Fourier.HomSob.ClosedForm
+
+/-!
+# Piecewise polynomials with rational data: smoothness, values, derivatives, integrals
+
+A computable layer on top of `HomSob.Defs` for piecewise polynomials `pwFun ps`.
+
+* `smoothB ps k`: a `Bool` check (nondegenerate pieces, and every jump of order `≤ k` vanishes at
+  every endpoint); `contDiff_pwFun`: `smoothB ps k = true → ContDiff ℝ k (pwFun ps)`.
+* `derivPieces ps`: the pieces of the derivative. `hasDerivAt_pwFun_of_not_mem`: off the
+  endpoints `pwFun (derivPieces ps)` is the derivative of `pwFun ps`;
+  `hasDerivAt_pwFun`: everywhere when `smoothB ps 1 = true`.
+* `valQ ps j x`: a rational value; `iteratedDeriv_pwFun`: the `j`-th derivative at a rational
+  point is `valQ ps j x` when `smoothB ps k = true` and `j ≤ k`.
+* `innerQ ps qs`: the exact integral `∫ pwFun ps * pwFun qs` (`integral_pwFun_mul_pwFun`).
+* `prim ps`, `prim2 ps = prim (prim ps)`: primitives as piece lists (`pwFun_prim`,
+  `contDiff_pwFun_prim2`, `hasDerivAt_deriv_pwFun_prim2`).
+-/
+
+@[expose] public noncomputable section
+
+set_option maxSynthPendingDepth 3
+
+open MeasureTheory Set Filter
+open scoped Topology
+
+namespace RiemannMasullo
+namespace HomSob
+
+/-! ## Definitions -/
+
+/-- The pieces of the derivative: the same intervals with `qDeriv` coefficients. -/
+def derivPieces (ps : List Piece) : List Piece := ps.map fun P ↦ ⟨P.a, P.b, qDeriv P.c⟩
+
+/-- The pieces of the `j`-th derivative. -/
+def derivPiecesN : ℕ → List Piece → List Piece
+  | 0, ps => ps
+  | j + 1, ps => derivPiecesN j (derivPieces ps)
+
+/-- The smoothness check: every piece is nondegenerate, and every jump of order `≤ k` vanishes at
+every endpoint (at the outer endpoints this compares the values with `0`). -/
+def smoothB (ps : List Piece) (k : ℕ) : Bool :=
+  ps.all (fun P ↦ decide (P.a < P.b)) &&
+    (endpoints ps).all fun e ↦ (List.range (k + 1)).all fun j ↦ decide (jumpAt ps e.1 j = 0)
+
+/-- The value of the `j`-th derivative of `pwFun ps` at a rational point (the right limit). -/
+def valQ (ps : List Piece) (j : ℕ) (x : ℚ) : ℚ :=
+  (ps.map fun P ↦ if P.a ≤ x ∧ x < P.b then qEval (qDerivN j P.c) x else 0).sum
+
+/-- The left-continuous version of a piece: `rEval P.c` on `(a, b]`. -/
+def Piece.toFunL (P : Piece) (t : ℝ) : ℝ :=
+  if (P.a : ℝ) < t ∧ t ≤ (P.b : ℝ) then rEval P.c t else 0
+
+/-- The left-continuous version of `pwFun`. -/
+def pwFunL (ps : List Piece) (t : ℝ) : ℝ := (ps.map fun P ↦ P.toFunL t).sum
+
+/-! ## One-sided derivatives of a piece -/
+
+/-- The derivative piece. -/
+def Piece.deriv (P : Piece) : Piece := ⟨P.a, P.b, qDeriv P.c⟩
+
+theorem derivPieces_eq (ps : List Piece) : derivPieces ps = ps.map Piece.deriv := rfl
+
+/-- The right derivative of a piece at any point. -/
+theorem hasDerivWithinAt_toFun_Ici (P : Piece) (x : ℝ) :
+    HasDerivWithinAt P.toFun (P.deriv.toFun x) (Ici x) x := by
+  rcases lt_or_ge x (P.a : ℝ) with h | h
+  · have hev : P.toFun =ᶠ[𝓝[Ici x] x] fun _ ↦ 0 := by
+      filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds h)] with t ht
+      simp only [Piece.toFun, ite_eq_right_iff, and_imp]
+      intro h1; exact absurd h1 (not_le.mpr ht)
+    have h0 : P.deriv.toFun x = 0 := by simp [Piece.toFun, Piece.deriv, not_le.mpr h]
+    rw [h0]
+    exact (hasDerivWithinAt_const x _ (0 : ℝ)).congr_of_eventuallyEq hev (hev.self_of_nhdsWithin (by simp))
+  · rcases lt_or_ge x (P.b : ℝ) with h' | h'
+    · have hev : P.toFun =ᶠ[𝓝[Ici x] x] rEval P.c := by
+        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds h')] with t ht1 ht2
+        simp only [Piece.toFun, ite_eq_left_iff]
+        intro hn; exact absurd ⟨h.trans ht1, ht2⟩ hn
+      have hv : P.deriv.toFun x = rEval (qDeriv P.c) x := by
+        simp [Piece.toFun, Piece.deriv, h, h']
+      rw [hv]
+      exact (hasDerivAt_rEval P.c x).hasDerivWithinAt.congr_of_eventuallyEq hev
+        (hev.self_of_nhdsWithin (by simp))
+    · have hev : P.toFun =ᶠ[𝓝[Ici x] x] fun _ ↦ 0 := by
+        filter_upwards [self_mem_nhdsWithin] with t ht
+        simp only [Piece.toFun, ite_eq_right_iff, and_imp]
+        intro _ h2; exact absurd (h'.trans ht) (not_le.mpr h2)
+      have h0 : P.deriv.toFun x = 0 := by simp [Piece.toFun, Piece.deriv, not_lt.mpr h']
+      rw [h0]
+      exact (hasDerivWithinAt_const x _ (0 : ℝ)).congr_of_eventuallyEq hev
+        (hev.self_of_nhdsWithin (by simp))
+
+/-- The left derivative of the left-continuous version of a piece at any point. -/
+theorem hasDerivWithinAt_toFunL_Iic (P : Piece) (x : ℝ) :
+    HasDerivWithinAt P.toFunL (P.deriv.toFunL x) (Iic x) x := by
+  rcases le_or_gt x (P.a : ℝ) with h | h
+  · have hev : P.toFunL =ᶠ[𝓝[Iic x] x] fun _ ↦ 0 := by
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      simp only [Piece.toFunL, ite_eq_right_iff, and_imp]
+      intro h1; exact absurd (ht.trans h) (not_le.mpr h1)
+    have h0 : P.deriv.toFunL x = 0 := by simp [Piece.toFunL, Piece.deriv, not_lt.mpr h]
+    rw [h0]
+    exact (hasDerivWithinAt_const x _ (0 : ℝ)).congr_of_eventuallyEq hev
+      (hev.self_of_nhdsWithin (by simp))
+  · rcases le_or_gt x (P.b : ℝ) with h' | h'
+    · have hev : P.toFunL =ᶠ[𝓝[Iic x] x] rEval P.c := by
+        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds h)] with t ht1 ht2
+        simp only [Piece.toFunL, ite_eq_left_iff]
+        intro hn; exact absurd ⟨ht2, (mem_Iic.mp ht1).trans h'⟩ hn
+      have hv : P.deriv.toFunL x = rEval (qDeriv P.c) x := by
+        simp [Piece.toFunL, Piece.deriv, h, h']
+      rw [hv]
+      exact (hasDerivAt_rEval P.c x).hasDerivWithinAt.congr_of_eventuallyEq hev
+        (hev.self_of_nhdsWithin (by simp))
+    · have hev : P.toFunL =ᶠ[𝓝[Iic x] x] fun _ ↦ 0 := by
+        filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds h')] with t ht
+        simp only [Piece.toFunL, ite_eq_right_iff, and_imp]
+        intro _ h2; exact absurd ht (not_lt.mpr h2)
+      have h0 : P.deriv.toFunL x = 0 := by simp [Piece.toFunL, Piece.deriv, not_le.mpr h']
+      rw [h0]
+      exact (hasDerivWithinAt_const x _ (0 : ℝ)).congr_of_eventuallyEq hev
+        (hev.self_of_nhdsWithin (by simp))
+
+/-- Eventually on the left of `x`, a point differs from a given `c`. -/
+theorem eventually_ne_nhdsLT (x c : ℝ) : ∀ᶠ t in 𝓝[<] x, t ≠ c := by
+  rcases lt_or_ge c x with h | h
+  · filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds h)] with t ht using ne_of_gt ht
+  · filter_upwards [self_mem_nhdsWithin] with t ht using ne_of_lt (lt_of_lt_of_le ht h)
+
+/-- On the left of `x`, a piece agrees with its left-continuous version. -/
+theorem toFun_eventuallyEq_toFunL (P : Piece) (x : ℝ) : P.toFun =ᶠ[𝓝[<] x] P.toFunL := by
+  filter_upwards [eventually_ne_nhdsLT x P.a, eventually_ne_nhdsLT x P.b] with t ha hb
+  simp only [Piece.toFun, Piece.toFunL]
+  congr 1
+  apply propext
+  constructor
+  · rintro ⟨h1, h2⟩; exact ⟨lt_of_le_of_ne h1 (Ne.symm ha), h2.le⟩
+  · rintro ⟨h1, h2⟩; exact ⟨h1.le, lt_of_le_of_ne h2 hb⟩
+
+/-! ## Sums of pieces -/
+
+variable {ps : List Piece}
+
+theorem pwFunL_cons (P : Piece) (ps : List Piece) (t : ℝ) :
+    pwFunL (P :: ps) t = P.toFunL t + pwFunL ps t := by simp [pwFunL]
+
+theorem pwFun_eventuallyEq_pwFunL (ps : List Piece) (x : ℝ) : pwFun ps =ᶠ[𝓝[<] x] pwFunL ps := by
+  induction ps with
+  | nil => exact Eventually.of_forall fun t ↦ by simp [pwFun, pwFunL]
+  | cons P ps ih =>
+    filter_upwards [toFun_eventuallyEq_toFunL P x, ih] with t h1 h2
+    rw [pwFun_cons, pwFunL_cons, h1, h2]
+
+theorem hasDerivWithinAt_pwFun_Ici (ps : List Piece) (x : ℝ) :
+    HasDerivWithinAt (pwFun ps) (pwFun (derivPieces ps) x) (Ici x) x := by
+  induction ps with
+  | nil =>
+    have : pwFun [] = fun _ ↦ 0 := funext pwFun_nil
+    rw [this]; simpa [derivPieces] using hasDerivWithinAt_const x (Ici x) (0 : ℝ)
+  | cons P ps ih =>
+    have hf : pwFun (P :: ps) = fun t ↦ P.toFun t + pwFun ps t := funext (pwFun_cons P ps)
+    rw [hf, derivPieces_eq, List.map_cons, pwFun_cons, ← derivPieces_eq]
+    exact (hasDerivWithinAt_toFun_Ici P x).add ih
+
+theorem hasDerivWithinAt_pwFunL_Iic (ps : List Piece) (x : ℝ) :
+    HasDerivWithinAt (pwFunL ps) (pwFunL (derivPieces ps) x) (Iic x) x := by
+  induction ps with
+  | nil =>
+    have : pwFunL [] = fun _ ↦ 0 := funext fun t ↦ by simp [pwFunL]
+    rw [this]; simpa [derivPieces, pwFunL] using hasDerivWithinAt_const x (Iic x) (0 : ℝ)
+  | cons P ps ih =>
+    have hf : pwFunL (P :: ps) = fun t ↦ P.toFunL t + pwFunL ps t := funext (pwFunL_cons P ps)
+    rw [hf, derivPieces_eq, List.map_cons, pwFunL_cons, ← derivPieces_eq]
+    exact (hasDerivWithinAt_toFunL_Iic P x).add ih
+
+/-- If the left-continuous versions of `u` and `u'` agree with `u` and `u'` at `x`, then
+`u' = pwFun (derivPieces ps)` is the derivative of `u = pwFun ps` at `x`. -/
+theorem hasDerivAt_pwFun_of_eq (x : ℝ) (h0 : pwFunL ps x = pwFun ps x)
+    (h1 : pwFunL (derivPieces ps) x = pwFun (derivPieces ps) x) :
+    HasDerivAt (pwFun ps) (pwFun (derivPieces ps) x) x := by
+  have hL : HasDerivWithinAt (pwFun ps) (pwFun (derivPieces ps) x) (Iic x) x := by
+    rw [← hasDerivWithinAt_Iio_iff_Iic, ← h1]
+    exact ((hasDerivWithinAt_pwFunL_Iic ps x).mono Iio_subset_Iic_self).congr_of_eventuallyEq
+      (pwFun_eventuallyEq_pwFunL ps x) h0.symm
+  have h := hL.union (hasDerivWithinAt_pwFun_Ici ps x)
+  rw [Iic_union_Ici] at h
+  exact h.hasDerivAt univ_mem
+
+/-! ## Jumps -/
+
+/-- The difference of the right- and left-continuous versions at `x` is the sum of the signed
+endpoint values at `x`. -/
+theorem pwFun_sub_pwFunL (hps : ∀ P ∈ ps, P.a < P.b) (x : ℝ) :
+    pwFun ps x - pwFunL ps x = ((endpoints ps).map fun e ↦
+      if (e.1 : ℝ) = x then (e.2.1 : ℝ) * rEval e.2.2 x else 0).sum := by
+  induction ps with
+  | nil => simp [pwFun, pwFunL, endpoints]
+  | cons P ps ih =>
+    rw [pwFun_cons, pwFunL_cons, endpoints_cons, List.map_cons, List.map_cons, List.sum_cons,
+      List.sum_cons, ← ih fun Q hQ ↦ hps Q (by simp [hQ])]
+    have hab' : P.a < P.b := hps P (by simp)
+    have hab : (P.a : ℝ) < P.b := by exact_mod_cast hab'
+    have key : P.toFun x - P.toFunL x = (if (P.a : ℝ) = x then rEval P.c x else 0) -
+        (if (P.b : ℝ) = x then rEval P.c x else 0) := by
+      simp only [Piece.toFun, Piece.toFunL]
+      rcases lt_trichotomy x P.a with h | h | h
+      · simp [not_le.mpr h, not_lt.mpr h.le, h.ne', (h.trans hab).ne']
+      · subst h; simp [hab, hab'.ne']
+      · rcases lt_trichotomy x P.b with h' | h' | h'
+        · simp [h.le, h', h, h'.le, h.ne, h'.ne']
+        · subst h'; simp [hab.le, hab, hab'.ne]
+        · simp [not_lt.mpr h'.le, not_le.mpr h', h.ne, h'.ne]
+    simp only [Rat.cast_one, Rat.cast_neg, one_mul, neg_one_mul]
+    split_ifs at key ⊢ <;> linarith
+
+/-- The endpoints of the derivative pieces. -/
+theorem endpoints_derivPieces (ps : List Piece) :
+    endpoints (derivPieces ps) = (endpoints ps).map fun e ↦ (e.1, e.2.1, qDeriv e.2.2) := by
+  induction ps with
+  | nil => rfl
+  | cons P ps ih =>
+    rw [derivPieces_eq, List.map_cons, endpoints_cons, ← derivPieces_eq, ih, endpoints_cons]
+    rfl
+
+/-- The jumps of the derivative pieces are the jumps of the next order. -/
+theorem jumpAt_derivPieces (ps : List Piece) (x : ℚ) (j : ℕ) :
+    jumpAt (derivPieces ps) x j = jumpAt ps x (j + 1) := by
+  unfold jumpAt
+  rw [endpoints_derivPieces, List.map_map]
+  rfl
+
+/-- If the value jump vanishes at every endpoint located at `x`, then the left- and
+right-continuous versions agree at `x`. -/
+theorem pwFunL_eq_pwFun (hps : ∀ P ∈ ps, P.a < P.b) (x : ℝ)
+    (hj : ∀ e ∈ endpoints ps, (e.1 : ℝ) = x → jumpAt ps e.1 0 = 0) :
+    pwFunL ps x = pwFun ps x := by
+  have h := pwFun_sub_pwFunL hps x
+  suffices hs : ((endpoints ps).map fun e ↦
+      if (e.1 : ℝ) = x then (e.2.1 : ℝ) * rEval e.2.2 x else 0).sum = 0 by linarith
+  by_cases hex : ∃ e ∈ endpoints ps, (e.1 : ℝ) = x
+  · obtain ⟨e₀, he₀, hx⟩ := hex
+    have hJ := hj e₀ he₀ hx
+    have hc : ((jumpAt ps e₀.1 0 : ℚ) : ℝ) = ((endpoints ps).map fun e ↦
+        if (e.1 : ℝ) = x then (e.2.1 : ℝ) * rEval e.2.2 x else 0).sum := by
+      unfold jumpAt
+      rw [Rat.cast_list_sum, List.map_map]
+      congr 1
+      refine List.map_congr_left fun e _ ↦ ?_
+      simp only [Function.comp_apply, ← hx, Rat.cast_inj]
+      split_ifs with h1 <;> simp [cast_qEval, qDerivN]
+    rw [← hc, hJ, Rat.cast_zero]
+  · simp only [not_exists, not_and] at hex
+    refine List.sum_eq_zero fun y hy ↦ ?_
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
+    rw [ite_eq_right (hex e he)]
+
+/-! ## Smoothness -/
+
+/-- The content of `smoothB ps k = true`. -/
+theorem smoothB_spec {k : ℕ} (h : smoothB ps k = true) :
+    (∀ P ∈ ps, P.a < P.b) ∧ ∀ e ∈ endpoints ps, ∀ j ≤ k, jumpAt ps e.1 j = 0 := by
+  simp only [smoothB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, List.mem_range]
+    at h
+  exact ⟨h.1, fun e he j hj ↦ h.2 e he j (by omega)⟩
+
+theorem smoothB_of_spec {k : ℕ} (h1 : ∀ P ∈ ps, P.a < P.b)
+    (h2 : ∀ e ∈ endpoints ps, ∀ j ≤ k, jumpAt ps e.1 j = 0) : smoothB ps k = true := by
+  simp only [smoothB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, List.mem_range]
+  exact ⟨h1, fun e he j hj ↦ h2 e he j (by omega)⟩
+
+theorem smoothB_derivPieces {k : ℕ} (h : smoothB ps (k + 1) = true) :
+    smoothB (derivPieces ps) k = true := by
+  obtain ⟨h1, h2⟩ := smoothB_spec h
+  refine smoothB_of_spec (fun P hP ↦ ?_) fun e he j hj ↦ ?_
+  · rw [derivPieces_eq] at hP
+    obtain ⟨Q, hQ, rfl⟩ := List.mem_map.mp hP
+    exact h1 Q hQ
+  · rw [endpoints_derivPieces] at he
+    obtain ⟨e', he', rfl⟩ := List.mem_map.mp he
+    rw [jumpAt_derivPieces]
+    exact h2 e' he' (j + 1) (by omega)
+
+theorem smoothB_mono {k l : ℕ} (hkl : l ≤ k) (h : smoothB ps k = true) : smoothB ps l = true := by
+  obtain ⟨h1, h2⟩ := smoothB_spec h
+  exact smoothB_of_spec h1 fun e he j hj ↦ h2 e he j (hj.trans hkl)
+
+/-- **Derivative everywhere.** If `smoothB ps 1 = true`, then
+`HasDerivAt (pwFun ps) (pwFun (derivPieces ps) x) x` for every `x`. -/
+theorem hasDerivAt_pwFun (h : smoothB ps 1 = true) (x : ℝ) :
+    HasDerivAt (pwFun ps) (pwFun (derivPieces ps) x) x := by
+  obtain ⟨h1, h2⟩ := smoothB_spec h
+  obtain ⟨h1', h2'⟩ := smoothB_spec (smoothB_derivPieces (k := 0) h)
+  exact hasDerivAt_pwFun_of_eq x (pwFunL_eq_pwFun h1 x fun e he _ ↦ h2 e he 0 (by omega))
+    (pwFunL_eq_pwFun h1' x fun e he _ ↦ h2' e he 0 le_rfl)
+
+/-- **Derivative off the endpoints.** For nondegenerate pieces and `x` not an endpoint,
+`HasDerivAt (pwFun ps) (pwFun (derivPieces ps) x) x`. -/
+theorem hasDerivAt_pwFun_of_not_mem (hps : ∀ P ∈ ps, P.a < P.b) {x : ℝ}
+    (hx : ∀ e ∈ endpoints ps, (e.1 : ℝ) ≠ x) :
+    HasDerivAt (pwFun ps) (pwFun (derivPieces ps) x) x := by
+  have hps' : ∀ P ∈ derivPieces ps, P.a < P.b := by
+    intro P hP
+    rw [derivPieces_eq] at hP
+    obtain ⟨Q, hQ, rfl⟩ := List.mem_map.mp hP
+    exact hps Q hQ
+  refine hasDerivAt_pwFun_of_eq x (pwFunL_eq_pwFun hps x fun e he h ↦ absurd h (hx e he))
+    (pwFunL_eq_pwFun hps' x fun e he h ↦ ?_)
+  rw [endpoints_derivPieces] at he
+  obtain ⟨e', he', rfl⟩ := List.mem_map.mp he
+  exact absurd h (hx e' he')
+
+/-- The endpoints form a finite, hence countable, set. -/
+theorem countable_endpoints (ps : List Piece) :
+    {x : ℝ | ∃ e ∈ endpoints ps, (e.1 : ℝ) = x}.Countable := by
+  have : {x : ℝ | ∃ e ∈ endpoints ps, (e.1 : ℝ) = x} =
+      ((endpoints ps).map fun e ↦ (e.1 : ℝ)).toFinset := by
+    ext x; simp
+  rw [this]
+  exact Finset.countable_toSet _
+
+/-- **Derivative off a countable set**, in the form used by `angularInvFourier_deriv`-type
+lemmas: for nondegenerate pieces, `pwFun (derivPieces ps)` is the derivative of `pwFun ps`
+off the finite set of endpoints. -/
+theorem hasDerivAt_pwFun_off_countable (hps : ∀ P ∈ ps, P.a < P.b) :
+    ∃ S : Set ℝ, S.Countable ∧ ∀ x ∉ S, HasDerivAt (pwFun ps) (pwFun (derivPieces ps) x) x :=
+  ⟨_, countable_endpoints ps, fun _ hx ↦ hasDerivAt_pwFun_of_not_mem hps fun e he h ↦
+    hx ⟨e, he, h⟩⟩
+
+/-- Continuity when the value jumps vanish (`smoothB ps 0 = true`). -/
+theorem continuous_pwFun (h : smoothB ps 0 = true) : Continuous (pwFun ps) := by
+  obtain ⟨h1, h2⟩ := smoothB_spec h
+  rw [continuous_iff_continuousAt]
+  intro x
+  rw [continuousAt_iff_continuous_left'_right']
+  constructor
+  · have hL := ((hasDerivWithinAt_pwFunL_Iic ps x).continuousWithinAt).mono Iio_subset_Iic_self
+    exact hL.congr_of_eventuallyEq (pwFun_eventuallyEq_pwFunL ps x)
+      (pwFunL_eq_pwFun h1 x fun e he _ ↦ h2 e he 0 le_rfl).symm
+  · exact ((hasDerivWithinAt_pwFun_Ici ps x).continuousWithinAt).mono Ioi_subset_Ici_self
+
+/-- **Smoothness.** If `smoothB ps k = true`, then `pwFun ps` is `C^k`. -/
+theorem contDiff_pwFun : ∀ (k : ℕ) (ps : List Piece), smoothB ps k = true →
+    ContDiff ℝ k (pwFun ps)
+  | 0, ps, h => contDiff_zero.mpr (continuous_pwFun h)
+  | k + 1, ps, h => by
+    have hd : deriv (pwFun ps) = pwFun (derivPieces ps) :=
+      funext fun x ↦ (hasDerivAt_pwFun (smoothB_mono (by omega) h) x).deriv
+    rw [show ((k + 1 : ℕ) : WithTop ℕ∞) = (k : WithTop ℕ∞) + 1 by push_cast; rfl,
+      contDiff_succ_iff_deriv]
+    refine ⟨fun x ↦ (hasDerivAt_pwFun (smoothB_mono (by omega) h) x).differentiableAt,
+      by simp, ?_⟩
+    rw [hd]
+    exact contDiff_pwFun k (derivPieces ps) (smoothB_derivPieces h)
+
+end HomSob
+end RiemannMasullo
