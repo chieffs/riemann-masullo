@@ -340,6 +340,7 @@ private theorem lineCap_finiteGap_inv_weight_le {η δ : ℝ} (_hη : 0 < η) (h
     _ = |τ| ^ (-2 * δ) := by
         rw [h4, ← Real.rpow_sub hx]; congr 1; ring
 
+
 end Model
 
 /-! ## Rescaled profiles -/
@@ -485,5 +486,356 @@ private theorem lineCap_weighted_integrable {s η : ℝ} (hs3 : 3 < s) (hs5 : s 
           lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat W σ‖ ^ 2)) :=
         integral_mono hint hdom hpt
     _ = _ := by rw [integral_add h1 (h2.const_mul _), integral_const_mul]
+
+/-- A rescaled profile is admissible at order `s` once its weighted transform is integrable. -/
+private theorem lineCapProf_fracAdmissible {s : ℝ} (hs2 : 2 < s) {κ : ℂ} {W : ℝ → ℝ} {ε γ η : ℝ}
+    (hε : ε = 1 ∨ ε = -1) (hη : 0 < η) (hW : LineCapProfile s W)
+    (hint : Integrable fun τ : ℝ ↦
+      ‖angularInvFourier (lineCapProf κ W ε γ η) τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2)) :
+    FracAdmissible (sobM s) (sobD s) (lineCapProf κ W ε γ η) := by
+  have hc : ContDiff ℝ (sobM s) (lineCapProf κ W ε γ η) := lineCapProf_contDiff hW.1
+  have hcs : HasCompactSupport (lineCapProf κ W ε γ η) := lineCapProf_hasCompactSupport hε hη hW.2
+  have hcsk (k : ℕ) : HasCompactSupport (iteratedDeriv k (lineCapProf κ W ε γ η)) := by
+    induction k with
+    | zero => simpa using hcs
+    | succ k ih => rw [iteratedDeriv_succ]; exact ih.deriv
+  have hck (k : ℕ) (hk : k ≤ sobM s) : Continuous (iteratedDeriv k (lineCapProf κ W ε γ η)) :=
+    hc.continuous_iteratedDeriv k (by exact_mod_cast hk)
+  have hi : ∀ k ≤ sobM s, Integrable (iteratedDeriv k (lineCapProf κ W ε γ η)) :=
+    fun k hk ↦ (hck k hk).integrable_of_hasCompactSupport (hcsk k)
+  have h2 : ∀ k ≤ sobM s, MemLp (iteratedDeriv k (lineCapProf κ W ε γ η)) 2 :=
+    fun k hk ↦ (hck k hk).memLp_of_hasCompactSupport (hcsk k)
+  refine ⟨hc, hi, h2, ?_⟩
+  have hG := lintegral_weight_eq_fracEnergy (sobD_nonneg (by linarith)) (sobD_lt_one s) hc hi h2
+  rw [sobM_add_sobD] at hG
+  have hlt : ∫⁻ τ, ENNReal.ofReal ((1 + τ ^ 2) ^ (s / 2)) *
+      ‖angularInvFourier (lineCapProf κ W ε γ η) τ‖ₑ ^ 2 < ⊤ := by
+    have h := hint.lintegral_lt_top
+    refine lt_of_le_of_lt (le_of_eq ?_) h
+    refine lintegral_congr fun τ ↦ ?_
+    rw [mul_comm, ENNReal.ofReal_mul (by positivity), ofReal_norm_sq_eq_enorm_sq]
+  rw [hG] at hlt
+  intro htop
+  rw [htop, ENNReal.mul_top (by simp [Real.pi_pos])] at hlt
+  exact lt_irrefl _ hlt
+
+/-- `Ψ` is real, so `conj Ψ̂(-σ) = Ψ̂(σ)`. -/
+private theorem lineCapHat_star_neg (f : ℝ → ℝ) (σ : ℝ) :
+    star (lineCapHat f (-σ)) = lineCapHat f σ := by
+  unfold lineCapHat angularInvFourier
+  rw [star_mul']
+  simp only [Complex.star_def]
+  rw [← integral_conj]
+  congr 1
+  · simp [map_inv₀, map_ofNat]
+  · refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
+    simp only [Complex.conj_ofReal, ← Complex.exp_conj, map_mul, Complex.conj_I]
+    congr 2
+    push_cast
+    ring
+
+/-! ## The reduction -/
+
+section Reduction
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+
+variable {F : Type*} [Field F] [NumberField F]
+
+local notation "C𝔽" => IdeleClassGroup (𝓞 F) F
+local notation "C₁" => (ideleClassNorm F).ker
+local notation "μ𝔽" => ideleClassTamagawaMeasure F
+local notation "L" => logIdeleClassNorm F
+local notation "W(" s ")" => CompactIntervalSobolev μ𝔽 (logIdeleClassNorm F) (-0) 0 s
+local notation "tr(" v ", " ψ ", " t ")" =>
+  ∫ g, (v) g * (((ψ) g : ℂ) * Complex.exp ((((t) : ℝ) : ℂ) * Complex.I * (L g : ℂ))) ∂μ𝔽
+local notation "tr'(" v ", " ψ ", " t ")" =>
+  ∫ g, (v) g * (((ψ) g : ℂ) * ((Complex.I * (L g : ℂ)) *
+    Complex.exp ((((t) : ℝ) : ℂ) * Complex.I * (L g : ℂ)))) ∂μ𝔽
+
+/-- The vector of `W(s)` representing `v ↦ ∫ v η Φ(L)`, for `∫ |Φ|² (1 + τ²)^{-s/2} < ∞`: it is
+`conj η · (conj Φ (1 + τ²)^{-s/2}) ∘ L`. -/
+private theorem lineCap_vec {s : ℝ} (η : PontryaginDual C𝔽) (Φ : ℝ → ℂ) (hΦ : Measurable Φ)
+    (hi : Integrable fun τ : ℝ ↦ ‖Φ τ‖ ^ 2 * ((1 + τ ^ 2) ^ (s / 2))⁻¹) :
+    ∃ r : W(s), (∀ v : W(s), Integrable (fun g ↦ v g * ((η g : ℂ) * Φ (L g))) μ𝔽 ∧
+        ⟪r, v⟫_ℂ = ∫ g, v g * ((η g : ℂ) * Φ (L g)) ∂μ𝔽) ∧
+      (r : C𝔽 → ℂ) =ᵐ[μ𝔽] fun y ↦ star (η y : ℂ) *
+        (star (Φ (L y)) * ((((1 + L y ^ 2) ^ (s / 2))⁻¹ : ℝ) : ℂ)) := by
+  set U : ℝ → ℂ := fun τ ↦ star (Φ τ) * ((((1 + τ ^ 2) ^ (s / 2))⁻¹ : ℝ) : ℂ) with hUdef
+  have hU : Measurable U :=
+    (continuous_star.measurable.comp hΦ).mul
+      (by fun_prop : Measurable fun τ : ℝ ↦ ((1 + τ ^ 2) ^ (s / 2))⁻¹).complex_ofReal
+  have hpt (τ : ℝ) : ‖U τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ =
+      ‖Φ τ‖ ^ 2 * ((1 + τ ^ 2) ^ (s / 2))⁻¹ := by
+    rw [lineSob_density]
+    have hd : (0 : ℝ) < (1 + τ ^ 2) ^ (s / 2) := by positivity
+    simp only [hUdef, norm_mul, norm_star, Complex.norm_real,
+      Real.norm_of_nonneg (inv_nonneg.mpr hd.le)]
+    field_simp
+  have hUi : Integrable (fun τ ↦ ‖U τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ) := by
+    simp_rw [hpt]; exact hi
+  refine ⟨stripVec (α := 0) (s := s) η U hU hUi, fun v ↦ ?_, stripVec_ae η U hU hUi⟩
+  obtain ⟨hint, heq⟩ := stripVec_inner η U hU hUi v
+  have hfun : (fun g ↦ v g * ((η g : ℂ) * (star (U (L g)) *
+      ((intervalSobolevDensity (-0) 0 s (L g) : ℝ) : ℂ)))) =
+      fun g ↦ v g * ((η g : ℂ) * Φ (L g)) := by
+    funext g
+    rw [lineSob_density]
+    have hd : (0 : ℝ) < (1 + L g ^ 2) ^ (s / 2) := by positivity
+    simp only [hUdef, star_mul', Complex.star_def, Complex.conj_ofReal, Complex.conj_conj]
+    rw [mul_assoc (Φ (L g)), ← Complex.ofReal_mul, inv_mul_cancel₀ hd.ne', Complex.ofReal_one,
+      mul_one]
+  rw [hfun] at hint heq
+  exact ⟨hint, heq⟩
+
+/-- The transforms at `t` are integrals of integrable functions, for `s > 3`. -/
+private theorem lineCap_tr_integrable {s : ℝ} (hs3 : 3 < s) (η : PontryaginDual C𝔽) (v : W(s))
+    (t : ℝ) :
+    Integrable (fun g ↦ v g * ((η g : ℂ) *
+        Complex.exp (((t : ℝ) : ℂ) * Complex.I * (L g : ℂ)))) μ𝔽 ∧
+      Integrable (fun g ↦ v g * ((η g : ℂ) * ((Complex.I * (L g : ℂ)) *
+        Complex.exp (((t : ℝ) : ℂ) * Complex.I * (L g : ℂ))))) μ𝔽 := by
+  have hn (τ : ℝ) : ‖Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ))‖ = 1 := by
+    rw [show ((t : ℝ) : ℂ) * Complex.I * (τ : ℂ) = ((t * τ : ℝ) : ℂ) * Complex.I by push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  obtain ⟨r0, hr0, -⟩ := lineCap_vec (s := s) η
+    (fun τ : ℝ ↦ Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ))) (by fun_prop) (by
+      have h := integrable_inv_one_add_sq_rpow (σ := s / 2) (by linarith)
+      refine h.congr (ae_of_all _ fun τ ↦ ?_)
+      simp only [hn, one_pow, one_mul])
+  obtain ⟨r1, hr1, -⟩ := lineCap_vec (s := s) η
+    (fun τ : ℝ ↦ (Complex.I * (τ : ℂ)) * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ)))
+    (by fun_prop) (by
+      have h := lineSob_integrable_moment (s := s) (k := 1) (by push_cast; linarith)
+      refine h.congr (ae_of_all _ fun τ ↦ ?_)
+      simp only [norm_mul, hn, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, one_mul,
+        mul_one, sq_abs])
+  exact ⟨(hr0 v).1, (hr1 v).1⟩
+
+variable (a : ℝ) (hα : (0 : ℝ) ≤ 0) {s : ℝ} (hs : 1 < s)
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev F a hI hs₀
+local notation "Hs" =>
+  spectralSobolevQuotient F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "jets(" χ ")" => SpectralStripJetIndex (F := F) χ a 0 s
+local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+
+/-- A retained jet of order zero is the transform at its ordinate (`lineCap_jet_tr0` of
+`Sec4b_LineCapPairs`). -/
+private theorem lineCap_jet0 (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs) (hb : Bases(χ, x, f))
+    (l : jets(χ)) {ω : PontryaginDual C₁} {γ : ℝ}
+    (hl : l.val.1 = ω ∧ l.val.2.2.1 = γ ∧ l.val.2.2.2 = 0) (v : W(s)) :
+    f l ((Θ₀).mkQ v) = tr(v, χ ω, γ) := by
+  rw [stripSpacing_functional_apply a hα hI hs₀ χ l (f l) (hb.2 l) v,
+    (lineSob_jetIndex_data χ l).1, hl.1, hl.2.1, hl.2.2]
+  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
+  simp only [lineFour_spectralZeroJet_eq, pow_zero, mul_one]
+  congr 3
+  push_cast
+  ring
+
+/-- A retained jet of order one is `-i` times the derivative of the transform at its ordinate
+(`lineCap_jet_tr1` of `Sec4b_LineCapPairs`). -/
+private theorem lineCap_jet1 (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs) (hb : Bases(χ, x, f))
+    (l : jets(χ)) {ω : PontryaginDual C₁} {γ : ℝ}
+    (hl : l.val.1 = ω ∧ l.val.2.2.1 = γ ∧ l.val.2.2.2 = 1) (v : W(s)) :
+    tr'(v, χ ω, γ) = Complex.I * f l ((Θ₀).mkQ v) := by
+  rw [stripSpacing_functional_apply a hα hI hs₀ χ l (f l) (hb.2 l) v,
+    (lineSob_jetIndex_data χ l).1, hl.1, hl.2.1, hl.2.2, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
+  simp only [lineFour_spectralZeroJet_eq, pow_one]
+  rw [show Complex.exp (↑(γ * L g) * Complex.I) = Complex.exp ((γ : ℂ) * Complex.I * (L g : ℂ)) by
+    congr 1; push_cast; ring]
+  ring
+
+/-- The lift of `q` lies in the orthogonal complement of the theta subspace and maps to `q`. -/
+private theorem lineCap_lift_facts (q : Hs) :
+    Sₐ(q) ∈ (Θ₀)ᗮ ∧ (Θ₀).mkQ (Sₐ(q)) = q := by
+  refine ⟨((Θ₀).quotientEquivOrthogonal q).property, ?_⟩
+  rw [Submodule.mkQ_apply,
+    ← Submodule.quotientEquivOrthogonal_symm_eq_mk _ _ ((Θ₀).quotientEquivOrthogonal q).property]
+  simp
+
+/-- The transform at `t` (`p = 0`) and its derivative (`p = 1`, `s > 3`) are inner products with
+vectors of `W(s)`, with explicit profiles. -/
+private theorem lineCap_trVec {s : ℝ} (hs3 : 3 < s) (θ : PontryaginDual C𝔽) (t : ℝ) (p : ℕ)
+    (hp : p ≤ 1) :
+    ∃ r : W(s), (∀ v : W(s), ⟪r, v⟫_ℂ = ∫ g, v g * ((θ g : ℂ) *
+        ((Complex.I * (L g : ℂ)) ^ p * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (L g : ℂ)))) ∂μ𝔽) ∧
+      (r : C𝔽 → ℂ) =ᵐ[μ𝔽] fun y ↦ star (θ y : ℂ) *
+        (star ((Complex.I * (L y : ℂ)) ^ p * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (L y : ℂ))) *
+          ((((1 + L y ^ 2) ^ (s / 2))⁻¹ : ℝ) : ℂ)) := by
+  have hn (τ : ℝ) : ‖Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ))‖ = 1 := by
+    rw [show ((t : ℝ) : ℂ) * Complex.I * (τ : ℂ) = ((t * τ : ℝ) : ℂ) * Complex.I by push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  obtain ⟨r, hr, hae⟩ := lineCap_vec (s := s) θ
+    (fun τ : ℝ ↦ (Complex.I * (τ : ℂ)) ^ p * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ)))
+    (by fun_prop) (by
+      have h := lineSob_integrable_moment (s := s) (k := p) (by
+        have : (p : ℝ) ≤ 1 := by exact_mod_cast hp
+        linarith)
+      refine h.congr (ae_of_all _ fun τ ↦ ?_)
+      have hΦ : ‖(Complex.I * (τ : ℂ)) ^ p * Complex.exp (((t : ℝ) : ℂ) * Complex.I * (τ : ℂ))‖ ^ 2 =
+          τ ^ (2 * p) := by
+        rw [norm_mul, norm_pow, hn, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
+          one_mul, mul_one, ← abs_pow, sq_abs, ← pow_mul, mul_comm]
+      simp only
+      rw [hΦ])
+  exact ⟨r, fun v ↦ (hr v).2, hae⟩
+
+/-- The exponential side of the midpoint identity (the left side of `lineCap_midpoint_exp`). -/
+private def lineCapPhi (μ ε γ η : ℝ) (τ : ℝ) : ℂ :=
+  Complex.exp (((γ + ε * η : ℝ) : ℂ) * Complex.I * τ) -
+      (Complex.exp ((γ : ℂ) * Complex.I * τ) +
+        Complex.exp (((γ + 2 * (ε * η) : ℝ) : ℂ) * Complex.I * τ)) / 2 +
+    ((1 + 2 * μ) / 4 : ℂ) * (Complex.I * ((ε * η * τ : ℝ) : ℂ)) *
+      (Complex.exp (((γ + 2 * (ε * η) : ℝ) : ℂ) * Complex.I * τ) -
+        Complex.exp ((γ : ℂ) * Complex.I * τ))
+
+/-- The vector `Y` of the midpoint functional: `⟪Y, v⟫ = F(m) - (F(γ) + F(γ'))/2 +
+((1 + 2μ)/4) εη (F'(γ') - F'(γ))`, and `Y = conj θ · (conj Φ (1 + τ²)^{-s/2}) ∘ L`. -/
+private theorem lineCap_Yvec {s : ℝ} (hs3 : 3 < s) (θ : PontryaginDual C𝔽) (μ ε γ η : ℝ) :
+    ∃ Y : W(s), (∀ v : W(s), ⟪Y, v⟫_ℂ = tr(v, θ, γ + ε * η) -
+        (tr(v, θ, γ) + tr(v, θ, γ + 2 * (ε * η))) / 2 +
+        ((1 + 2 * μ) / 4 : ℂ) * ((ε * η : ℝ) : ℂ) *
+          (tr'(v, θ, γ + 2 * (ε * η)) - tr'(v, θ, γ))) ∧
+      (Y : C𝔽 → ℂ) =ᵐ[μ𝔽] fun y ↦ star (θ y : ℂ) *
+        (star (lineCapPhi μ ε γ η (L y)) * ((((1 + L y ^ 2) ^ (s / 2))⁻¹ : ℝ) : ℂ)) := by
+  obtain ⟨rm, hrm, hem⟩ := lineCap_trVec hs3 θ (γ + ε * η) 0 (by norm_num)
+  obtain ⟨r0, hr0, he0⟩ := lineCap_trVec hs3 θ γ 0 (by norm_num)
+  obtain ⟨r2, hr2, he2⟩ := lineCap_trVec hs3 θ (γ + 2 * (ε * η)) 0 (by norm_num)
+  obtain ⟨d0, hd0, hf0⟩ := lineCap_trVec hs3 θ γ 1 le_rfl
+  obtain ⟨d2, hd2, hf2⟩ := lineCap_trVec hs3 θ (γ + 2 * (ε * η)) 1 le_rfl
+  set c : ℝ := (1 + 2 * μ) / 4 * (ε * η) with hc
+  refine ⟨rm - ((1 / 2 : ℝ) : ℂ) • r0 - ((1 / 2 : ℝ) : ℂ) • r2 + (c : ℂ) • (d2 - d0),
+    fun v ↦ ?_, ?_⟩
+  · simp only [inner_add_left, inner_sub_left, inner_smul_left, Complex.conj_ofReal, hrm, hr0, hr2,
+      hd0, hd2, pow_zero, one_mul, pow_one]
+    rw [hc]
+    push_cast
+    ring
+  · have hac := (lineTwo_ac (F := F) 0 s).ae_le
+    filter_upwards [hem, he0, he2, hf0, hf2,
+      hac (Lp.coeFn_add (rm - ((1 / 2 : ℝ) : ℂ) • r0 - ((1 / 2 : ℝ) : ℂ) • r2) ((c : ℂ) • (d2 - d0))),
+      hac (Lp.coeFn_sub (rm - ((1 / 2 : ℝ) : ℂ) • r0) (((1 / 2 : ℝ) : ℂ) • r2)),
+      hac (Lp.coeFn_sub rm (((1 / 2 : ℝ) : ℂ) • r0)),
+      hac (Lp.coeFn_smul ((1 / 2 : ℝ) : ℂ) r0), hac (Lp.coeFn_smul ((1 / 2 : ℝ) : ℂ) r2),
+      hac (Lp.coeFn_smul (c : ℂ) (d2 - d0)), hac (Lp.coeFn_sub d2 d0)]
+      with y h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12
+    simp only [h6, h7, h8, h9, h10, h11, h12, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+      smul_eq_mul]
+    rw [h1, h2, h3, h4, h5]
+    simp only [lineCapPhi, pow_zero, one_mul, pow_one, star_sub, star_add, star_mul', star_div₀,
+      hc]
+    simp only [Complex.star_def, map_ofNat, map_one, map_add, map_mul, Complex.conj_ofReal,
+      Complex.conj_I]
+    push_cast
+    ring
+
+/-- The vector of `W(s)` with the rescaled profile `κ W(ε(t - γ)/η)`: it exists, its profile is
+admissible, and its squared norm is `c⁻¹ |κ|² η^{1-s} ∫ |Ŵ|² (η² + σ²)^{s/2}`. -/
+private theorem lineCap_profVec {s : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (θ : PontryaginDual C𝔽)
+    (κ : ℂ) {W : ℝ → ℝ} (hW : LineCapProfile s W) {ε γ η : ℝ} (hε : ε = 1 ∨ ε = -1) (hη : 0 < η)
+    (hη1 : η ≤ 1) (h1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat W τ‖ ^ 2)
+    (h2 : Integrable fun τ : ℝ ↦ (2 + τ ^ 4) * ‖lineCapHat W τ‖ ^ 2) :
+    ∃ X : W(s), LineSobHasProfile s θ X (lineCapProf κ W ε γ η) ∧
+      FracAdmissible (sobM s) (sobD s) (lineCapProf κ W ε γ η) ∧
+      ‖X‖ ^ 2 = ((lineTwoScalar F : ℝ))⁻¹ * ‖κ‖ ^ 2 * (η ^ (s - 1))⁻¹ *
+        ∫ σ, ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2) := by
+  have hc : (0 : ℝ) < lineTwoScalar F := lineTwoScalar_pos
+  have hWm : Measurable W := hW.1.continuous.measurable
+  obtain ⟨hGi, -⟩ := lineCap_weighted_integrable hs3 hs5 hη hη1 hWm h1 h2
+  set G : ℝ → ℝ := fun σ ↦ ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2) with hG
+  -- the weighted transform of the profile, pointwise
+  have hpt (τ : ℝ) : ‖angularInvFourier (lineCapProf κ W ε γ η) τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) =
+      ‖κ‖ ^ 2 * η ^ 2 * (η ^ s)⁻¹ * G (ε * η * τ) := by
+    rw [lineCapProf_hat κ W hε hη, lineCap_weight_scale hε hη s τ]
+    simp only [hG, norm_mul, Complex.norm_real, Real.norm_of_nonneg hη.le]
+    rw [show ↑(-(γ * τ)) * Complex.I = ((-(γ * τ) : ℝ) : ℂ) * Complex.I from rfl,
+      Complex.norm_exp_ofReal_mul_I]
+    ring
+  have hint : Integrable fun τ : ℝ ↦
+      ‖angularInvFourier (lineCapProf κ W ε γ η) τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) := by
+    simp_rw [hpt]
+    exact (lineCap_integrable_scale hε hη hGi).const_mul _
+  have hadm := lineCapProf_fracAdmissible (by linarith) hε hη hW hint
+  obtain ⟨X, hX⟩ := lineSob_exists_profile (F := F) (by linarith) θ hadm
+  refine ⟨X, hX, hadm, ?_⟩
+  have hm : Measurable (lineFourLogProfile F (lineCapProf κ W ε γ η)) :=
+    measurable_const.mul (measurable_angularInvFourier (lineCapProf_contDiff hW.1).continuous.measurable)
+  rw [lineSob_norm_sq s X (fun y ↦ star (θ y : ℂ)) (fun y ↦ by simp) _ hm hX]
+  have hpt' (τ : ℝ) : ‖lineFourLogProfile F (lineCapProf κ W ε γ η) τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2) =
+      ((lineTwoScalar F : ℝ)⁻¹) ^ 2 * (‖κ‖ ^ 2 * η ^ 2 * (η ^ s)⁻¹ * G (ε * η * τ)) := by
+    rw [← hpt, lineFourLogProfile, norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg (inv_nonneg.mpr hc.le)]
+    ring
+  simp_rw [hpt']
+  rw [integral_const_mul, integral_const_mul, lineCap_integral_scale hε hη G]
+  have hs1 : η ^ (s - 1) = η ^ s * η⁻¹ := by
+    rw [Real.rpow_sub hη, Real.rpow_one, div_eq_mul_inv]
+  rw [hs1]
+  field_simp
+
+open Classical in
+/-- The coordinates of a vector with a rescaled profile: at the jets of type `ω` at `γ` they are
+`κ W(0)` (order zero) and `-i κ (ε/η) W'(0)` (order one); at the other jets of type `ω`, which
+are at distance at least `2η`, and at the jets of other types, zero. -/
+private theorem lineCap_profVec_coord (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (hχ : IsSpectralBasepointChoice χ) (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs)
+    (hb : Bases(χ, x, f)) (hs3 : 3 < s) (hs5 : s ≤ 5) {ω : PontryaginDual C₁} {κ : ℂ}
+    {W : ℝ → ℝ} (hW : LineCapProfile s W) {ε γ η : ℝ} (hε : ε = 1 ∨ ε = -1) (hη : 0 < η)
+    {X : W(s)} (hadm : FracAdmissible (sobM s) (sobD s) (lineCapProf κ W ε γ η))
+    (hX : LineSobHasProfile s (χ ω) X (lineCapProf κ W ε γ η)) (l : jets(χ)) :
+    f l ((Θ₀).mkQ X) = if l.val.1 = ω then
+      (if l.val.2.2.1 = γ then
+        (if l.val.2.2.2 = 0 then κ * W 0 else -Complex.I * (κ * ((ε / η * deriv W 0 : ℝ) : ℂ)))
+      else if 2 * η ≤ |l.val.2.2.1 - γ| then 0 else f l ((Θ₀).mkQ X))
+    else 0 := by
+  have hd : Differentiable ℝ W := hW.1.differentiable (by
+    have : 1 ≤ sobM s := le_sobM_of_two_mul_add_one_lt (k := 1) (by push_cast; linarith)
+    exact_mod_cast (show sobM s ≠ 0 by omega))
+  obtain ⟨-, hk⟩ := lineSob_jetIndex_data χ l
+  have hk1 : l.val.2.2.2 ≤ 1 := by
+    by_contra h
+    have : (2 : ℝ) ≤ l.val.2.2.2 := by exact_mod_cast (show 2 ≤ l.val.2.2.2 by omega)
+    linarith
+  have hcoord := lineSob_coord a hα hI hs₀ (by linarith) χ hχ f hb.2 l hadm hX
+  by_cases hω : l.val.1 = ω
+  · rw [if_pos hω, hcoord, if_pos hω]
+    have hder (t : ℝ) : deriv (lineCapProf κ W ε γ η) t =
+        κ * ((ε / η * deriv W (ε * (t - γ) / η) : ℝ) : ℂ) :=
+      (lineCapProf_hasDerivAt hd t).deriv
+    by_cases hγ : l.val.2.2.1 = γ
+    · rw [if_pos hγ, hγ]
+      interval_cases hkk : l.val.2.2.2
+      · simp [lineCapProf]
+      · simp only [one_ne_zero, if_false, pow_one, iteratedDeriv_one, hder, sub_self, mul_zero,
+          zero_div]
+    · rw [if_neg hγ]
+      split_ifs with hfar
+      · have hz (t : ℝ) (ht : 2 * η ≤ |t - γ|) : lineCapProf κ W ε γ η t = 0 :=
+          lineCapProf_eq_zero hε hη hW.2 ht
+        interval_cases hkk : l.val.2.2.2
+        · simp [hz _ hfar]
+        · rw [pow_one, iteratedDeriv_one, hder]
+          have h2 : 2 ≤ |ε * (l.val.2.2.1 - γ) / η| := by
+            rw [abs_div, abs_mul, lineCap_abs_eps hε, one_mul, abs_of_pos hη, le_div_iff₀ hη]
+            linarith
+          rw [lineCap_deriv_eq_zero hd hW.2 h2]
+          simp
+      · rfl
+  · rw [if_neg hω, hcoord, if_neg hω]
+
+end Reduction
 
 end RiemannMasullo
