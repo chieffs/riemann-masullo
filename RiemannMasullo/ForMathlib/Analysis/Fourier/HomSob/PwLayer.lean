@@ -536,5 +536,88 @@ theorem deriv_pwFun_eq_valQ (h : smoothB ps 1 = true) (q : ℚ) :
     deriv (pwFun ps) q = (valQ ps 1 q : ℝ) := by
   rw [← iteratedDeriv_one, iteratedDeriv_pwFun_eq_valQ h le_rfl]
 
+/-! ## Exact integrals -/
+
+/-- `∫_α^β P Q` for polynomials with rational coefficients, `0` if `β ≤ α`. -/
+def polyInnerQ (c d : List ℚ) (α β : ℚ) : ℚ :=
+  if α < β then
+    ((List.range c.length).map fun i ↦ ((List.range d.length).map fun k ↦
+      c.getD i 0 * d.getD k 0 * (β ^ (i + k + 1) - α ^ (i + k + 1)) / ((i + k + 1 : ℕ) : ℚ)).sum).sum
+  else 0
+
+/-- The exact integral `∫ pwFun ps * pwFun qs`. -/
+def innerQ (ps qs : List Piece) : ℚ :=
+  (ps.map fun P ↦ (qs.map fun Q ↦ polyInnerQ P.c Q.c (max P.a Q.a) (min P.b Q.b)).sum).sum
+
+theorem toFun_mul_toFun (P Q : Piece) (t : ℝ) :
+    P.toFun t * Q.toFun t = (Ico ((max P.a Q.a : ℚ) : ℝ) ((min P.b Q.b : ℚ) : ℝ)).indicator
+      (fun t ↦ rEval P.c t * rEval Q.c t) t := by
+  rw [toFun_eq_indicator, toFun_eq_indicator]
+  push_cast
+  rw [← Ico_inter_Ico]
+  simp only [indicator, mem_inter_iff]
+  split_ifs <;> simp_all
+
+theorem integrable_toFun_mul_toFun (P Q : Piece) : Integrable fun t ↦ P.toFun t * Q.toFun t := by
+  simp_rw [toFun_mul_toFun]
+  rw [integrable_indicator_iff measurableSet_Ico]
+  exact ((continuous_rEval P.c).mul (continuous_rEval Q.c)).integrableOn_Icc.mono_set
+    Ico_subset_Icc_self
+
+theorem integral_toFun_mul_toFun (P Q : Piece) :
+    ∫ t, P.toFun t * Q.toFun t =
+      (polyInnerQ P.c Q.c (max P.a Q.a) (min P.b Q.b) : ℝ) := by
+  simp_rw [toFun_mul_toFun]
+  rw [integral_indicator measurableSet_Ico]
+  set α := max P.a Q.a
+  set β := min P.b Q.b
+  unfold polyInnerQ
+  split_ifs with h
+  · have h' : (α : ℝ) ≤ β := by exact_mod_cast h.le
+    rw [integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le h']
+    simp_rw [rEval_eq_sum, Finset.sum_mul_sum]
+    rw [intervalIntegral.integral_finsetSum (fun i _ ↦ by
+      exact (continuous_finsetSum _ fun k _ ↦ by fun_prop).intervalIntegrable _ _)]
+    rw [Rat.cast_list_sum, List.map_map, list_sum_map_range]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [intervalIntegral.integral_finsetSum (fun k _ ↦ by
+      exact (by fun_prop : Continuous fun t : ℝ ↦ (P.c.getD i 0 : ℝ) * t ^ i *
+        ((Q.c.getD k 0 : ℝ) * t ^ k)).intervalIntegrable _ _)]
+    simp only [Function.comp_apply]
+    rw [cast_list_sum_range]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have : ∀ t : ℝ, (P.c.getD i 0 : ℝ) * t ^ i * ((Q.c.getD k 0 : ℝ) * t ^ k) =
+        ((P.c.getD i 0 : ℝ) * (Q.c.getD k 0 : ℝ)) * t ^ (i + k) := fun t ↦ by ring
+    simp_rw [this]
+    rw [intervalIntegral.integral_const_mul, integral_pow]
+    push_cast
+    ring
+  · have : Ico (α : ℝ) β = ∅ := Ico_eq_empty (by exact_mod_cast h)
+    simp [this]
+
+/-- **(4)** The exact integral: `∫ pwFun ps * pwFun qs = innerQ ps qs`. -/
+theorem integral_pwFun_mul_pwFun (ps qs : List Piece) :
+    ∫ t, pwFun ps t * pwFun qs t = (innerQ ps qs : ℝ) := by
+  have hexp : ∀ t, pwFun ps t * pwFun qs t =
+      (ps.map fun P ↦ (qs.map fun Q ↦ P.toFun t * Q.toFun t).sum).sum := by
+    intro t
+    rw [pwFun, ← List.sum_map_mul_right]
+    congr 1
+    refine List.map_congr_left fun P _ ↦ ?_
+    rw [pwFun, ← List.sum_map_mul_left]
+  simp_rw [hexp]
+  rw [integral_list_sum _ _ fun P _ ↦ integrable_list_sum _ _ fun Q _ ↦
+    integrable_toFun_mul_toFun P Q]
+  rw [innerQ, Rat.cast_list_sum, List.map_map]
+  congr 1
+  refine List.map_congr_left fun P _ ↦ ?_
+  rw [integral_list_sum _ _ fun Q _ ↦ integrable_toFun_mul_toFun P Q]
+  simp only [Function.comp_apply, Rat.cast_list_sum, List.map_map]
+  congr 1
+  refine List.map_congr_left fun Q _ ↦ ?_
+  rw [integral_toFun_mul_toFun]
+  rfl
+
 end HomSob
 end RiemannMasullo
