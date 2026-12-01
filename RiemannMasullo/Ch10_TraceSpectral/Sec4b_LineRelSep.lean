@@ -54,8 +54,12 @@ section Real
 
 open scoped ContDiff
 
-/-- A smooth bump on `(1/2, 3/2)`: nonnegative, supported there, with positive first moment. -/
-private theorem relSep_profile :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+A smooth bump on `(1/2, 3/2)`: nonnegative, supported there, with positive first moment.
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_profile :
     ∃ f : ℝ → ℝ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ (∀ t, 0 ≤ f t) ∧
       (∀ t, f t ≠ 0 → 1 / 2 < t ∧ t < 3 / 2) ∧ 0 < ∫ t : ℝ, t * f t := by
   let b : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
@@ -80,10 +84,14 @@ private theorem relSep_profile :
   rw [Real.ball_eq_Ioo] at ht
   exact (mul_pos (by linarith [ht.1]) hpos).ne'
 
-/-- The Fourier transform of the modulated profile `f(t) ∑ c_k e^{-i γ_k t}`, against `e^{iut}`,
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The Fourier transform of the modulated profile `f(t) ∑ c_k e^{-i γ_k t}`, against `e^{iut}`,
 term by term (the value version of the private `lineSep_integral_series` of
-`Sec4b_LineSeparation`, which takes the first moment). -/
-private theorem relSep_integral_series {f : ℝ → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
+`Sec4b_LineSeparation`, which takes the first moment).
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_integral_series {f : ℝ → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
     {c γ : ℕ → ℝ} (hc : ∀ k, 0 ≤ c k) (hs : Summable c) (u : ℝ) :
     (∫ t : ℝ, f t * (∑' k, (c k : ℂ) * Complex.exp (↑(-(γ k * t)) * Complex.I)) *
         Complex.exp (↑(u * t) * Complex.I)) =
@@ -117,9 +125,13 @@ private theorem relSep_integral_series {f : ℝ → ℂ} (hf : Continuous f) (hf
   rw [← integral_tsum_of_summable_integral_norm hFi hsum]
   simp_rw [F, integral_const_mul]
 
-/-- The Fourier transform `v ↦ ∫ e^{ivt} f(t) dt` of a continuous compactly supported function
-has derivative `i ∫ e^{ivt} t f(t) dt`. -/
-private theorem relSep_hasDerivAt {f : ℝ → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The Fourier transform `v ↦ ∫ e^{ivt} f(t) dt` of a continuous compactly supported function
+has derivative `i ∫ e^{ivt} t f(t) dt`.
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_hasDerivAt {f : ℝ → ℂ} (hf : Continuous f) (hfc : HasCompactSupport f)
     (v : ℝ) :
     HasDerivAt (fun v : ℝ ↦ ∫ t : ℝ, Complex.exp (↑(v * t) * Complex.I) * f t)
       (Complex.I * ∫ t : ℝ, Complex.exp (↑(v * t) * Complex.I) * ((t : ℂ) * f t)) v := by
@@ -152,9 +164,13 @@ private theorem relSep_hasDerivAt {f : ℝ → ℂ} (hf : Continuous f) (hfc : H
   rw [integral_const_mul] at key
   exact key.2
 
-/-- The mean value inequality for a function with derivative `i J`: if `‖J‖ ≤ B` within `|s|` of
-`v`, then `‖g(v + s) - g(v)‖ ≤ B |s|`. -/
-private theorem relSep_norm_sub_le {g J : ℝ → ℂ} (hd : ∀ v, HasDerivAt g (Complex.I * J v) v)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The mean value inequality for a function with derivative `i J`: if `‖J‖ ≤ B` within `|s|` of
+`v`, then `‖g(v + s) - g(v)‖ ≤ B |s|`.
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_norm_sub_le {g J : ℝ → ℂ} (hd : ∀ v, HasDerivAt g (Complex.I * J v) v)
     (v s B : ℝ) (hB : ∀ w : ℝ, |w - v| ≤ |s| → ‖J w‖ ≤ B) : ‖g (v + s) - g v‖ ≤ B * |s| := by
   have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := g)
     (f' := fun w ↦ Complex.I * J w) (s := Metric.closedBall v |s|) (x := v) (y := v + s) (C := B)
@@ -166,10 +182,14 @@ private theorem relSep_norm_sub_le {g J : ℝ → ℂ} (hd : ∀ v, HasDerivAt g
     (by rw [Metric.mem_closedBall, Real.dist_eq, add_sub_cancel_left])
   rwa [add_sub_cancel_left, Real.norm_eq_abs] at h
 
-/-- The main term of the gliding hump: for the bump `f` of `relSep_profile` and `|s| ≤ 1`, the
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The main term of the gliding hump: for the bump `f` of `relSep_profile` and `|s| ≤ 1`, the
 increment of `v ↦ ∫ e^{ivt} f(t) dt` from `0` to `s` has imaginary part `∫ sin(st) f(t) dt`, of
-modulus at least `(2/π) |s| ∫ t f(t) dt` since `0 ≤ |s| t ≤ 3/2 ≤ π/2` on the support. -/
-private theorem relSep_main {f : ℝ → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
+modulus at least `(2/π) |s| ∫ t f(t) dt` since `0 ≤ |s| t ≤ 3/2 ≤ π/2` on the support.
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_main {f : ℝ → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
     (hf0 : ∀ t, 0 ≤ f t) (hsupp : ∀ t, f t ≠ 0 → 1 / 2 < t ∧ t < 3 / 2)
     (hm : 0 ≤ ∫ t : ℝ, t * f t) {s : ℝ} (hs : |s| ≤ 1) :
     (∫ t : ℝ, t * f t) * |s| ≤ 2 * ‖(∫ t : ℝ, Complex.exp (↑(s * t) * Complex.I) * (f t : ℂ)) -
@@ -237,7 +257,8 @@ private theorem relSep_main {f : ℝ → ℝ} (hf : Continuous f) (hfc : HasComp
     linarith
   linarith
 
-/-- Gliding hump for increments (the increment version of the private `lineSep_glidingHump` of
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+Gliding hump for increments (the increment version of the private `lineSep_glidingHump` of
 `Sec4b_LineSeparation`, with a relation that may depend on the step). Let `g` have derivative
 `i J`, with `J` decaying faster than any power and `‖J 0‖ |s| ≤ 2 ‖g(s) - g(0)‖` for `|s| ≤ 1`,
 and let `Pair m γ h`, with `h ≥ 0`, hold for pairs with `|γ|` arbitrarily large and `h (1+|γ|)^N`
@@ -246,8 +267,11 @@ arbitrarily small, for every `m` and `N`. Then there are such pairs `(γ_m, h_m)
 such that for `|s| ≤ 1/2` the increment `∑_k c_k (g(γ_m - γ_k + s) - g(γ_m - γ_k))` has norm at
 least `c_m ‖J 0‖ |s| / 4`: the term `k = m` gives `c_m ‖J 0‖ |s| / 2`, the earlier terms at most
 `c_m ‖J 0‖ |s| / 8` by the decay of `J` and the mean value theorem, and the later terms at most
-`c_m ‖J 0‖ |s| / 8` by the geometric decay of the coefficients. -/
-private theorem relSep_glidingHump {Pair : ℕ → ℝ → ℝ → Prop} {θ : ℝ} (hθ : 0 < θ) {g J : ℝ → ℂ}
+`c_m ‖J 0‖ |s| / 8` by the geometric decay of the coefficients.
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_glidingHump {Pair : ℕ → ℝ → ℝ → Prop} {θ : ℝ} (hθ : 0 < θ) {g J : ℝ → ℂ}
     (hJ0 : 0 < ‖J 0‖) (hJd : ∀ n : ℕ, ∃ A : ℝ, ∀ v : ℝ, |v| ^ n * ‖J v‖ ≤ A)
     (hgJ : ∀ v s B : ℝ, (∀ w : ℝ, |w - v| ≤ |s| → ‖J w‖ ≤ B) → ‖g (v + s) - g v‖ ≤ B * |s|)
     (hmain : ∀ s : ℝ, |s| ≤ 1 → ‖J 0‖ * |s| ≤ 2 * ‖g s - g 0‖)
@@ -573,10 +597,14 @@ private theorem relSep_escape (a : ℝ) (ψ : PontryaginDual C𝔽) {Iso : ℝ �
     exact hkey.trans_le (mul_le_mul_of_nonneg_right
       ((min_le_left _ _).trans (min_le_left _ _)) hρm.le)
 
-/-- The Mellin transform on the line, at the character `η`, of the test `conj η · G(L)` is
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The Mellin transform on the line, at the character `η`, of the test `conj η · G(L)` is
 `c ∫ G(t) e^{iut} dt`, with `c = lineTwoScalar F` (the value version of the private
-`lineSep_deriv_characterNormTest` of `Sec4b_LineSeparation`). -/
-private theorem relSep_mellin_characterNormTest (η : PontryaginDual C𝔽) (G : ℝ → ℂ)
+`lineSep_deriv_characterNormTest` of `Sec4b_LineSeparation`).
+Reconstruction: The paper does not state this. It is a step of the gliding hump of
+`lineTypeRelSep_of_forall_flat`, public for `forall_farField_of_blocks_bddAbove_line_mid` of
+`Sec4b_LineTripleSep`. -/
+theorem relSep_mellin_characterNormTest (η : PontryaginDual C𝔽) (G : ℝ → ℂ)
     (hG : Continuous G) (φ : BruhatCompactSupport C𝔽)
     (hφ : ∀ x, φ.val x = ((η⁻¹ x : Circle) : ℂ) *
       G (Real.log ((ideleClassNorm F x : ℝ≥0) : ℝ))) (u : ℝ) :
