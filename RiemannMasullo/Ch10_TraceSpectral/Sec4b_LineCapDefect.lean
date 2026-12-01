@@ -1265,6 +1265,279 @@ private theorem lineCap_core (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
     _ ≤ ‖Z‖ * ‖V‖ := mul_le_mul_of_nonneg_left hvV (norm_nonneg _)
     _ ≤ _ := hZV
 
+open Classical in
+/-- The coordinates of `B₀ x_{j₀} + B₁ x_{j₁}`, for the jets `j₀`, `j₁` of orders zero and one of
+type `ω` at `γ`: `B₀` and `B₁` there, zero elsewhere. -/
+private theorem lineCap_coords_two (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs) (hb : Bases(χ, x, f)) (hs5 : s ≤ 5)
+    {ω : PontryaginDual C₁} {γ : ℝ} {j₀ j₁ : jets(χ)}
+    (h₀ : j₀.val.1 = ω ∧ j₀.val.2.2.1 = γ ∧ j₀.val.2.2.2 = 0)
+    (h₁ : j₁.val.1 = ω ∧ j₁.val.2.2.1 = γ ∧ j₁.val.2.2.2 = 1) (B₀ B₁ : ℂ) (l : jets(χ)) :
+    f l (B₀ • x j₀ + B₁ • x j₁) = if l.val.1 = ω ∧ l.val.2.2.1 = γ then
+      (if l.val.2.2.2 = 0 then B₀ else B₁) else 0 := by
+  have hδ (i : jets(χ)) : f l (x i) = if l = i then 1 else 0 := by
+    split_ifs with h
+    · rw [h]; exact hb.1.1 i
+    · exact hb.1.2.1 i l (Ne.symm h)
+  have hjet (j : jets(χ)) (k : ℕ) (hj : j.val.1 = ω ∧ j.val.2.2.1 = γ ∧ j.val.2.2.2 = k) :
+      l = j ↔ l.val.1 = ω ∧ l.val.2.2.1 = γ ∧ l.val.2.2.2 = k := by
+    constructor
+    · rintro rfl; exact hj
+    · rintro ⟨h1, h2, h3⟩
+      exact Subtype.ext (Prod.ext (h1.trans hj.1.symm) (Prod.ext
+        ((lineSob_jetIndex_data χ l).1.trans (lineSob_jetIndex_data χ j).1.symm)
+        (Prod.ext (h2.trans hj.2.1.symm) (h3.trans hj.2.2.symm))))
+  rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, hδ, hδ]
+  by_cases hl : l.val.1 = ω ∧ l.val.2.2.1 = γ
+  · rw [if_pos hl]
+    by_cases hk : l.val.2.2.2 = 0
+    · rw [if_pos hk, if_pos ((hjet j₀ 0 h₀).mpr ⟨hl.1, hl.2, hk⟩),
+        if_neg (fun h ↦ by have := ((hjet j₁ 1 h₁).mp h).2.2; omega)]
+      ring
+    · have hk1 : l.val.2.2.2 = 1 := by
+        have h := (lineSob_jetIndex_data χ l).2
+        have h' : (l.val.2.2.2 : ℝ) < 2 := by linarith
+        have : l.val.2.2.2 < 2 := by exact_mod_cast h'
+        omega
+      rw [if_neg hk, if_neg (fun h ↦ hk ((hjet j₀ 0 h₀).mp h).2.2),
+        if_pos ((hjet j₁ 1 h₁).mpr ⟨hl.1, hl.2, hk1⟩)]
+      ring
+  · rw [if_neg hl, if_neg (fun h ↦ hl ⟨((hjet j₀ 0 h₀).mp h).1, ((hjet j₀ 0 h₀).mp h).2.1⟩),
+      if_neg (fun h ↦ hl ⟨((hjet j₁ 1 h₁).mp h).1, ((hjet j₁ 1 h₁).mp h).2.1⟩)]
+    ring
+
+/-- The transform at `t` of the lift is linear in the vector of the quotient. -/
+private theorem lineCap_tr_lin (hs3 : 3 < s) (θ : PontryaginDual C𝔽) (t : ℝ) (B₀ B₁ : ℂ)
+    (q₀ q₁ : Hs) :
+    tr(Sₐ(B₀ • q₀ + B₁ • q₁), θ, t) = B₀ * tr(Sₐ(q₀), θ, t) + B₁ * tr(Sₐ(q₁), θ, t) := by
+  obtain ⟨r, hr, -⟩ := lineCap_trVec hs3 θ t 0 (by norm_num)
+  have htr (v : W(s)) : tr(v, θ, t) = ⟪r, v⟫_ℂ := by
+    rw [hr v]
+    simp only [pow_zero, one_mul]
+  rw [htr, htr, htr, map_add, map_smul, map_smul, Submodule.coe_add, Submodule.coe_smul,
+    Submodule.coe_smul, inner_add_right, inner_smul_right, inner_smul_right]
+
+local notation "order(" χ ", " a ", " z ")" =>
+  meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+    (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" χ ", " a ")" => {z : PontryaginDual C₁ × ℝ × ℝ //
+  z.2.1 ∈ Icc (-0) 0 ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" χ ", " z ")" =>
+  spectralStripMultiplicity 0 s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jet(" χ ", " z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets(χ))
+
+set_option maxHeartbeats 800000 in
+/-- The reduction at the literal width zero: `LineCapDefectBound s` gives
+`LineCapHermiteDefect`, with `c = min (L/2) (1/(1/2 + F))` and the `η₀` of the bound. -/
+private theorem lineCap_defect_of_bound (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (hχ : IsSpectralBasepointChoice χ) (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs)
+    (hb : Bases(χ, x, f)) (hs3 : 3 < s) (hs5 : s ≤ 5) (hB : LineCapDefectBound s) :
+    LineCapHermiteDefect a hα hs χ x := by
+  obtain ⟨μ, xx, V, V₀, D, N, N₀, Wx, WV, WV₀, η₀, Lb, Fb, hxx, hV, hV₀, hx0, hxd, hV0, hVd,
+    hV₀0, hV₀d, hP, hint, hD, hN, hN₀, hWx, hWV, hWV₀, hη₀, hη₀1, hLb, hFb, hLμ, hprod,
+    hprod₀⟩ := hB
+  obtain ⟨hx1, hx2⟩ := hint xx (by simp)
+  obtain ⟨hV1, hV2⟩ := hint V (by simp)
+  obtain ⟨hV₀1, hV₀2⟩ := hint V₀ (by simp)
+  have hEc : 0 ≤ lineCapEc s := by
+    unfold lineCapEc
+    have : 0 < s := by linarith
+    positivity
+  have hπ := Real.pi_pos
+  have hW0 (u : ℝ → ℝ) {Wu : ℝ}
+      (h : 2 * Real.pi * (∫ τ : ℝ, (2 + τ ^ 4) * ‖lineCapHat u τ‖ ^ 2) ≤ Wu) : 0 ≤ Wu :=
+    (mul_nonneg (by positivity) (integral_nonneg fun τ ↦ by positivity)).trans h
+  have hWx0 := hW0 xx hWx
+  have hWV0 := hW0 V hWV
+  have hWV₀0 := hW0 V₀ hWV₀
+  have hc : 0 < min (Lb / 2) (1 / (1 / 2 + Fb)) := lt_min (by linarith) (by positivity)
+  unfold LineCapHermiteDefect
+  refine ⟨min (Lb / 2) (1 / (1 / 2 + Fb)), η₀, hc, hη₀, ?_⟩
+  intro z z' hsame hne h2 h2' hnear hclose m₀ m₁ hm₀ hm₁
+  have hz0 : z.val.2.1 = 0 := by
+    have h := mem_Icc.mp z.property.1
+    exact le_antisymm (by linarith [h.2]) (by linarith [h.1])
+  have hz0' : z'.val.2.1 = 0 := by
+    have h := mem_Icc.mp z'.property.1
+    exact le_antisymm (by linarith [h.2]) (by linarith [h.1])
+  have hγne : z'.val.2.2 ≠ z.val.2.2 := fun h ↦
+    hne (Subtype.ext (Prod.ext hsame (Prod.ext (hz0'.trans hz0.symm) h)))
+  -- the jets of orders zero and one at `z'`
+  have hceil : Nat.ceil ((s - 1) / 2) = 2 := by
+    rw [Nat.ceil_eq_iff (by norm_num)]
+    refine ⟨?_, ?_⟩ <;> norm_num <;> linarith
+  rw [hceil, Nat.cast_ofNat] at h2'
+  have hcount' : 1 < jetCount(χ, z') := by
+    rw [spectralStripMultiplicity_boundary le_rfl (Or.inr hz0')]
+    refine (lt_spectralBoundaryMultiplicity _ _ _).mpr ⟨?_, by push_cast; linarith⟩
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (lineTwo_order_ne_top (χ z'.val.1)
+      (((a + z'.val.2.1 : ℝ) : ℂ) + (z'.val.2.2 : ℂ) * Complex.I))
+    rw [← hn] at h2' ⊢
+    rw [WithTop.untop₀_coe]
+    have : (2 : ℤ) ≤ n := WithTop.coe_le_coe.mp h2'
+    omega
+  obtain ⟨n₀, hn₀⟩ : ∃ m : Fin (jetCount(χ, z')), m.val = 0 := ⟨⟨0, by omega⟩, rfl⟩
+  obtain ⟨n₁, hn₁⟩ : ∃ m : Fin (jetCount(χ, z')), m.val = 1 := ⟨⟨1, hcount'⟩, rfl⟩
+  -- the scale `η` and the direction `ε`
+  obtain ⟨ε, hε, hεd⟩ : ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧
+      ε * |z'.val.2.2 - z.val.2.2| = z'.val.2.2 - z.val.2.2 := by
+    rcases lt_or_gt_of_ne hγne with h | h
+    · exact ⟨-1, Or.inr rfl, by rw [abs_of_neg (by linarith)]; ring⟩
+    · exact ⟨1, Or.inl rfl, by rw [abs_of_pos (by linarith)]; ring⟩
+  obtain ⟨η, hη_def⟩ : ∃ η : ℝ, η = |z'.val.2.2 - z.val.2.2| / 2 := ⟨_, rfl⟩
+  have hgap2 : |z'.val.2.2 - z.val.2.2| = 2 * η := by rw [hη_def]; ring
+  have hη : 0 < η := by
+    have := abs_pos.mpr (sub_ne_zero.mpr hγne)
+    linarith
+  have hηη₀ : η ≤ η₀ := by linarith
+  have hη1 : η ≤ 1 := hηη₀.trans hη₀1
+  have hγ' : z.val.2.2 + 2 * (ε * η) = z'.val.2.2 := by
+    rw [hη_def]; linear_combination hεd
+  have hm : (z.val.2.2 + z'.val.2.2) / 2 = z.val.2.2 + ε * η := by
+    linear_combination (-1 / 2 : ℝ) * hγ'
+  have hgap : ∀ l : jets(χ), l.val.1 = z.val.1 → l.val.2.2.1 ≠ z.val.2.2 →
+      2 * η ≤ |l.val.2.2.1 - z.val.2.2| := by
+    intro l hl1 hl2
+    have h : |z'.val.2.2 - z.val.2.2| ≤ |l.val.2.2.1 - z.val.2.2| :=
+      hnear ⟨(l.val.1, l.val.2.1, l.val.2.2.1),
+        SpectralStripJetIndex.mem_strip_order_pos hα l⟩ hl1
+        (fun h ↦ hl2 (congrArg (fun w : zeros(χ, a) ↦ w.val.2.2) h))
+    linarith
+  -- the bounds at `η`
+  have hη2 : η ^ 2 ≤ η₀ ^ 2 := pow_le_pow_left₀ hη.le hηη₀ 2
+  have hDle : D + lineCapEc s * η ^ 2 * Wx ≤ D + lineCapEc s * η₀ ^ 2 * Wx := by
+    exact (add_le_add_iff_left _).mpr
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hη2 hEc) hWx0)
+  have hNle : N + lineCapEc s * η ^ 2 * WV ≤ N + lineCapEc s * η₀ ^ 2 * WV := by
+    exact (add_le_add_iff_left _).mpr
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hη2 hEc) hWV0)
+  have hN₀le : N₀ + lineCapEc s * η ^ 2 * WV₀ ≤ N₀ + lineCapEc s * η₀ ^ 2 * WV₀ := by
+    exact (add_le_add_iff_left _).mpr
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hη2 hEc) hWV₀0)
+  have hκn : ‖((ε * η : ℝ) : ℂ)‖ = η := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, lineCap_abs_eps hε, abs_of_pos hη, one_mul]
+  -- the defect: `q = εη x_{j₀} + i x_{j₁}`, competitor `εη V`
+  have hA₁ : -Complex.I * (((ε * η : ℝ) : ℂ) * ((ε / η * deriv V 0 : ℝ) : ℂ)) = Complex.I := by
+    have e : ε * η * (ε / η * deriv V 0) = -1 := by
+      rw [hVd]
+      rcases hε with rfl | rfl <;> field_simp <;> ring
+    rw [← Complex.ofReal_mul, e]
+    push_cast
+    ring
+  obtain ⟨hDD, hNN, hA⟩ := lineCap_core a hα hs χ hχ x f hb hs3 hs5 (ω := z.val.1)
+    (γ := z.val.2.2) hε hη hη1 hgap (j₀ := jet(χ, z, m₀)) (j₁ := jet(χ, z, m₁))
+    (j₀' := jet(χ, z', n₀)) (j₁' := jet(χ, z', n₁)) ⟨rfl, rfl, hm₀⟩ ⟨rfl, rfl, hm₁⟩
+    ⟨hsame, hγ'.symm, hn₀⟩ ⟨hsame, hγ'.symm, hn₁⟩
+    (((ε * η : ℝ) : ℂ) • x jet(χ, z, m₀) + Complex.I • x jet(χ, z, m₁))
+    (fun l ↦ lineCap_coords_two a hα hs χ x f hb hs5 (ω := z.val.1) (γ := z.val.2.2)
+      (j₀ := jet(χ, z, m₀)) (j₁ := jet(χ, z, m₁)) ⟨rfl, rfl, hm₀⟩ ⟨rfl, rfl, hm₁⟩ _ _ l)
+    μ hxx hx0 hxd hP hx1 hx2 hD hWx ((ε * η : ℝ) : ℂ) hV
+    (by rw [hV0, Complex.ofReal_one, mul_one]) hA₁ hV1 hV2 hN hWV
+  rw [lineCap_tr_lin a hα hs hs3] at hA
+  -- the bound on `F₀`: `q = x_{j₀}`, competitor `V₀`
+  obtain ⟨-, hNN₀, hB'⟩ := lineCap_core a hα hs χ hχ x f hb hs3 hs5 (ω := z.val.1)
+    (γ := z.val.2.2) hε hη hη1 hgap (j₀ := jet(χ, z, m₀)) (j₁ := jet(χ, z, m₁))
+    (j₀' := jet(χ, z', n₀)) (j₁' := jet(χ, z', n₁)) ⟨rfl, rfl, hm₀⟩ ⟨rfl, rfl, hm₁⟩
+    ⟨hsame, hγ'.symm, hn₀⟩ ⟨hsame, hγ'.symm, hn₁⟩
+    ((1 : ℂ) • x jet(χ, z, m₀) + (0 : ℂ) • x jet(χ, z, m₁))
+    (fun l ↦ lineCap_coords_two a hα hs χ x f hb hs5 (ω := z.val.1) (γ := z.val.2.2)
+      (j₀ := jet(χ, z, m₀)) (j₁ := jet(χ, z, m₁)) ⟨rfl, rfl, hm₀⟩ ⟨rfl, rfl, hm₁⟩ _ _ l)
+    μ hxx hx0 hxd hP hx1 hx2 hD hWx 1 hV₀
+    (by rw [hV₀0, Complex.ofReal_one, mul_one]) (by rw [hV₀d]; simp) hV₀1 hV₀2 hN₀ hWV₀
+  rw [lineCap_tr_lin a hα hs hs3, one_mul, zero_mul, add_zero, mul_zero, mul_zero, add_zero,
+    norm_one] at hB'
+  rw [hm, add_sub_cancel_left]
+  refine ⟨?_, ?_⟩
+  · -- `‖εη F₀(m) + i F₁(m)‖ ≥ L η`
+    have hsq : Real.sqrt ((D + lineCapEc s * η ^ 2 * Wx) * (N + lineCapEc s * η ^ 2 * WV)) ≤
+        1 / 2 - μ - 2 * Lb := by
+      rw [← Real.sqrt_sq hLμ]
+      exact Real.sqrt_le_sqrt ((mul_le_mul hDle hNle hNN (hDD.trans hDle)).trans hprod)
+    obtain ⟨T, hT⟩ : ∃ T : ℂ, T = ((ε * η : ℝ) : ℂ) *
+        tr(Sₐ(x jet(χ, z, m₀)), χ z.val.1, z.val.2.2 + ε * η) +
+      Complex.I * tr(Sₐ(x jet(χ, z, m₁)), χ z.val.1, z.val.2.2 + ε * η) := ⟨_, rfl⟩
+    rw [← hT] at hA
+    have hM : ((ε * η : ℝ) : ℂ) / 2 + ((1 + 2 * μ) / 4 : ℂ) * ((ε * η : ℝ) : ℂ) *
+        (Complex.I * Complex.I) = ((ε * η * (1 / 4 - μ / 2) : ℝ) : ℂ) := by
+      rw [Complex.I_mul_I]
+      push_cast
+      ring
+    rw [hM] at hA
+    have hMn : η * (1 / 4 - μ / 2) ≤ ‖((ε * η * (1 / 4 - μ / 2) : ℝ) : ℂ)‖ := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_mul, lineCap_abs_eps hε,
+        abs_of_pos hη, one_mul]
+      exact mul_le_mul_of_nonneg_left (le_abs_self _) hη.le
+    have h1 := norm_sub_norm_le ((ε * η * (1 / 4 - μ / 2) : ℝ) : ℂ) T
+    rw [norm_sub_rev] at h1
+    have h3 : η / 2 * Real.sqrt ((D + lineCapEc s * η ^ 2 * Wx) * (N + lineCapEc s * η ^ 2 * WV))
+        ≤ η / 2 * (1 / 2 - μ - 2 * Lb) := mul_le_mul_of_nonneg_left hsq (by positivity)
+    rw [hκn] at hA
+    have hc2 := min_le_left (Lb / 2) (1 / (1 / 2 + Fb))
+    rw [hgap2]
+    have hTL : Lb * η ≤ ‖T‖ := by linarith
+    calc min (Lb / 2) (1 / (1 / 2 + Fb)) * (2 * η) ≤ Lb / 2 * (2 * η) :=
+          mul_le_mul_of_nonneg_right hc2 (by positivity)
+      _ = Lb * η := by ring
+      _ ≤ _ := by rw [hT] at hTL; exact hTL
+  · -- `‖F₀(m)‖ ≤ 1/2 + F ≤ c⁻¹`
+    have hsq : Real.sqrt ((D + lineCapEc s * η ^ 2 * Wx) * (N₀ + lineCapEc s * η ^ 2 * WV₀)) ≤
+        2 * Fb := by
+      rw [← Real.sqrt_sq (by linarith : (0 : ℝ) ≤ 2 * Fb)]
+      exact Real.sqrt_le_sqrt ((mul_le_mul hDle hN₀le hNN₀ (hDD.trans hDle)).trans hprod₀)
+    have h1 := norm_sub_norm_le (tr(Sₐ(x jet(χ, z, m₀)), χ z.val.1, z.val.2.2 + ε * η))
+      (1 / 2 : ℂ)
+    have hhalf : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by
+      rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
+        Real.norm_of_nonneg (by norm_num)]
+    have hcinv : 1 / 2 + Fb ≤ (min (Lb / 2) (1 / (1 / 2 + Fb)))⁻¹ := by
+      have h := inv_anti₀ hc (min_le_right (Lb / 2) (1 / (1 / 2 + Fb)))
+      rwa [inv_div, div_one] at h
+    have : ‖tr(Sₐ(x jet(χ, z, m₀)), χ z.val.1, z.val.2.2 + ε * η)‖ ≤ 1 / 2 + Fb := by
+      linarith
+    exact this.trans hcinv
+
 end Reduction
+
+/-! ## The reduction -/
+
+section Main
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+
+variable {F : Type*} [Field F] [NumberField F]
+
+local notation "C𝔽" => IdeleClassGroup (𝓞 F) F
+local notation "C₁" => (ideleClassNorm F).ker
+
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s)
+
+local notation "H(" a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "jets(" χ ")" => SpectralStripJetIndex (F := F) χ a α s
+local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding F a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := F) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the forward direction at width zero and `3 < s ≤ 5`, #7406).
+At width zero and `3 < s ≤ 5`, the bound `LineCapDefectBound s` on the one-dimensional model
+gives B1, `LineCapHermiteDefect`, for every Markushevich basis realizing the strip jets, with
+`c = min (L/2) (1/(1/2 + F))` and the `η₀` of the bound.
+Reconstruction: The paper gives no estimate for the geometric component (p. 472). The model is
+the rescaled midpoint identity, Cauchy-Schwarz against the residual `Y - λX`, and the
+minimality of the lift against the walls competitor, as described in the module docstring and in
+the scope note on #7406. -/
+theorem lineCapHermiteDefect_of_defectBound (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+    (hχ : IsSpectralBasepointChoice χ) (x : jets(χ) → H(a, hα, hs))
+    (f : jets(χ) → StrongDual ℂ H(a, hα, hs)) (hb : Bases(χ, x, f)) (hline : α = 0)
+    (hs3 : 3 < s) (hs5 : s ≤ 5) (hB : LineCapDefectBound s) :
+    LineCapHermiteDefect a hα hs χ x := by
+  subst hline
+  exact lineCap_defect_of_bound a hα hs χ hχ x f hb hs3 hs5 hB
+
+end Main
 
 end RiemannMasullo
