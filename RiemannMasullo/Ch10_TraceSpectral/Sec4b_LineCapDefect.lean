@@ -8,6 +8,7 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobolev
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineFourSufficient
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobSufficient
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
+import RiemannMasullo.ForMathlib.Analysis.Fourier.WeightComparison
 public import RiemannMasullo.ForMathlib.Analysis.Fourier.AngularAffine
 
 /-! # The Hermite-defect bound B1 from a bound on a one-dimensional model
@@ -33,7 +34,7 @@ is `F(m)`. Rescaled by `t = γ + εηy`:
 - Cauchy-Schwarz and the change of variables give
   `|F(m) - εη(1/4 - μ/2)| ≤ (η/2) √(D_η N_η)`, with `D_η`, `N_η` the rescaled integrals with the
   weight `(η² + σ²)^{s/2}`, bounded by the scale-free ones plus `E η²` times exact `L²` data
-  (`lineCap_finiteGap_weight_le`).
+  (`finiteGap_weight_le`).
 The bound on `F₀(m)` is the same argument with the data `(1, 0)`.
 
 The proposition `LineCapDefectBound s` collects the data `μ, x, V, V₀`, the scale-free bounds
@@ -76,7 +77,7 @@ def LineCapProfile (s : ℝ) (x : ℝ → ℝ) : Prop :=
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the cap pairs, #7406). The finite-gap constant
 `E(s) = (s/2) 2^{max(s/2 - 2, 0)}`: at half-gap `η ≤ 1` the weight `(η² + τ²)^{s/2}` exceeds
-`|τ|^s` by at most `E(s) η² (2 + τ⁴)` (`lineCap_finiteGap_weight_le`).
+`|τ|^s` by at most `E(s) η² (2 + τ⁴)` (`finiteGap_weight_le`).
 Reconstruction: The paper gives no estimate for the geometric component (p. 472); §2.6 of the
 Lean-form certificate of the scope note on #7406. -/
 def lineCapEc (s : ℝ) : ℝ := s / 2 * 2 ^ max (s / 2 - 2) 0
@@ -262,94 +263,6 @@ theorem lineCap_midpoint_exp (μ : ℝ) {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (�
   push_cast
   ring
 
-/-! ## The finite-gap weight bounds
-
-Copies of `finiteGap_weight_le` and `finiteGap_inv_weight_le` of
-`ForMathlib/Analysis/Fourier/WeightComparison` (chunk (c) of Stage B of the certificate), which
-is not yet on this branch. -/
-
-/-- Weighted Bernoulli: the finite-gap weight bound
-`(η² + τ²)^{2+δ} ≤ |τ|^{2(2+δ)} + (2 + δ) 2^{max δ 0} η² (2 + τ⁴)` for `0 < η ≤ 1`, `|δ| ≤ 1`. -/
-private theorem lineCap_finiteGap_weight_le {η δ : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) (hδ : -1 ≤ δ)
-    (hδ1 : δ ≤ 1) (τ : ℝ) :
-    (η ^ 2 + τ ^ 2) ^ (2 + δ) ≤
-      |τ| ^ (2 * (2 + δ)) + (2 + δ) * 2 ^ max δ 0 * η ^ 2 * (2 + τ ^ 4) := by
-  set σ := 2 + δ with hσ
-  have hB : 0 < η ^ 2 + τ ^ 2 := by positivity
-  have hA : 0 ≤ τ ^ 2 := sq_nonneg τ
-  have hAσ : |τ| ^ (2 * σ) = (τ ^ 2) ^ σ := by
-    rw [Real.rpow_mul (abs_nonneg τ), Real.rpow_two, sq_abs]
-  have hbern : (η ^ 2 + τ ^ 2) ^ σ - σ * η ^ 2 * (η ^ 2 + τ ^ 2) ^ (σ - 1) ≤ (τ ^ 2) ^ σ := by
-    have hs : -1 ≤ -(η ^ 2) / (η ^ 2 + τ ^ 2) := by
-      rw [neg_div, neg_le_neg_iff, div_le_one hB]; linarith
-    have h := one_add_mul_self_le_rpow_one_add hs (p := σ) (by linarith)
-    have h1 : 1 + -(η ^ 2) / (η ^ 2 + τ ^ 2) = τ ^ 2 / (η ^ 2 + τ ^ 2) := by
-      field_simp; ring
-    have hBσ : 0 < (η ^ 2 + τ ^ 2) ^ σ := Real.rpow_pos_of_pos hB σ
-    rw [h1, Real.div_rpow hA hB.le, le_div_iff₀ hBσ] at h
-    rw [Real.rpow_sub_one hB.ne']
-    calc _ = (1 + σ * (-(η ^ 2) / (η ^ 2 + τ ^ 2))) * (η ^ 2 + τ ^ 2) ^ σ := by
-            field_simp; ring
-      _ ≤ _ := h
-  have hp0 : 0 ≤ σ - 1 := by linarith
-  have hsum : (η ^ 2) ^ (σ - 1) + (τ ^ 2) ^ (σ - 1) ≤ 2 + τ ^ 4 := by
-    have hη2 : η ^ 2 ≤ 1 := pow_le_one₀ hη.le hη1
-    have h1 : (η ^ 2) ^ (σ - 1) ≤ 1 := Real.rpow_le_one (sq_nonneg η) hη2 hp0
-    have h2 : (τ ^ 2) ^ (σ - 1) ≤ 1 + τ ^ 4 := by
-      rcases le_total (τ ^ 2) 1 with h | h
-      · have := Real.rpow_le_one hA h hp0
-        have : 0 ≤ τ ^ 4 := by positivity
-        linarith
-      · have h' : (τ ^ 2) ^ (σ - 1) ≤ (τ ^ 2) ^ (2 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le h (by linarith)
-        rw [Real.rpow_two, ← pow_mul] at h'
-        norm_num at h'
-        linarith
-    linarith
-  have hpow : (η ^ 2 + τ ^ 2) ^ (σ - 1) ≤
-      2 ^ max δ 0 * ((η ^ 2) ^ (σ - 1) + (τ ^ 2) ^ (σ - 1)) := by
-    rcases le_total δ 0 with hd | hd
-    · rw [max_eq_right hd, Real.rpow_zero, one_mul]
-      exact Real.rpow_add_le_add_rpow (sq_nonneg η) hA hp0 (by linarith)
-    · rw [max_eq_left hd]
-      have hp1 : 1 ≤ σ - 1 := by linarith
-      have hcv := (convexOn_rpow hp1).2 (mem_Ici.2 (sq_nonneg η)) (mem_Ici.2 hA)
-        (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-      simp only [smul_eq_mul] at hcv
-      have h2 : (2 : ℝ) ^ (σ - 1) = 2 ^ δ * 2 := by
-        rw [show σ - 1 = δ + 1 by rw [hσ]; ring, Real.rpow_add (by norm_num), Real.rpow_one]
-      calc (η ^ 2 + τ ^ 2) ^ (σ - 1)
-          = (2 * (1 / 2 * η ^ 2 + 1 / 2 * τ ^ 2)) ^ (σ - 1) := by ring_nf
-        _ = 2 ^ (σ - 1) * (1 / 2 * η ^ 2 + 1 / 2 * τ ^ 2) ^ (σ - 1) :=
-            Real.mul_rpow (by norm_num) (by positivity)
-        _ ≤ 2 ^ (σ - 1) * (1 / 2 * (η ^ 2) ^ (σ - 1) + 1 / 2 * (τ ^ 2) ^ (σ - 1)) :=
-            mul_le_mul_of_nonneg_left hcv (by positivity)
-        _ = _ := by rw [h2]; ring
-  have hc : 0 ≤ σ * η ^ 2 := mul_nonneg (by linarith) (sq_nonneg η)
-  calc (η ^ 2 + τ ^ 2) ^ σ ≤ (τ ^ 2) ^ σ + σ * η ^ 2 * (η ^ 2 + τ ^ 2) ^ (σ - 1) := by linarith
-    _ ≤ (τ ^ 2) ^ σ + σ * η ^ 2 * (2 ^ max δ 0 * (2 + τ ^ 4)) := by
-        gcongr
-        exact hpow.trans (mul_le_mul_of_nonneg_left hsum (by positivity))
-    _ = _ := by rw [hAσ]; ring
-
-/-- The dual weight bound `τ⁴ / (η² + τ²)^{2+δ} ≤ |τ|^{-2δ}` for `τ ≠ 0`, `δ ≥ -2`. -/
-private theorem lineCap_finiteGap_inv_weight_le {η δ : ℝ} (_hη : 0 < η) (hδ : -2 ≤ δ) {τ : ℝ}
-    (hτ : τ ≠ 0) : τ ^ 4 / (η ^ 2 + τ ^ 2) ^ (2 + δ) ≤ |τ| ^ (-2 * δ) := by
-  have hx : 0 < |τ| := abs_pos.2 hτ
-  have hσ : 0 ≤ 2 + δ := by linarith
-  have h4 : τ ^ 4 = |τ| ^ (4 : ℝ) := by
-    rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, pow_abs,
-      abs_of_nonneg (by positivity)]
-  have hlow : |τ| ^ (2 * (2 + δ)) ≤ (η ^ 2 + τ ^ 2) ^ (2 + δ) := by
-    rw [Real.rpow_mul hx.le, Real.rpow_two, sq_abs]
-    exact Real.rpow_le_rpow (sq_nonneg τ) (by nlinarith [sq_nonneg η]) hσ
-  have hpos : 0 < |τ| ^ (2 * (2 + δ)) := Real.rpow_pos_of_pos hx _
-  calc τ ^ 4 / (η ^ 2 + τ ^ 2) ^ (2 + δ) ≤ τ ^ 4 / |τ| ^ (2 * (2 + δ)) :=
-        div_le_div_of_nonneg_left (by positivity) hpos hlow
-    _ = |τ| ^ (-2 * δ) := by
-        rw [h4, ← Real.rpow_sub hx]; congr 1; ring
-
-
 end Model
 
 /-! ## Rescaled profiles -/
@@ -461,7 +374,7 @@ private theorem lineCap_integrable_scale {ε η : ℝ} (hε : ε = 1 ∨ ε = -1
   exact (integrable_comp_mul_left_iff G h0).mpr hG
 
 /-- The weighted rescaled integrand is integrable, from the scale-free data
-(`lineCap_finiteGap_weight_le`). -/
+(`finiteGap_weight_le`). -/
 private theorem lineCap_weighted_integrable {s η : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (hη : 0 < η)
     (hη1 : η ≤ 1) {W : ℝ → ℝ} (hWm : Measurable W)
     (h1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat W τ‖ ^ 2)
@@ -476,7 +389,7 @@ private theorem lineCap_weighted_integrable {s η : ℝ} (hs3 : 3 < s) (hs5 : s 
   have hpt (σ : ℝ) : ‖lineCapHat W σ‖ ^ 2 * (η ^ 2 + σ ^ 2) ^ (s / 2) ≤
       |σ| ^ s * ‖lineCapHat W σ‖ ^ 2 +
         lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat W σ‖ ^ 2) := by
-    have h := lineCap_finiteGap_weight_le (δ := s / 2 - 2) hη hη1 (by linarith) (by linarith) σ
+    have h := finiteGap_weight_le (δ := s / 2 - 2) hη hη1 (by linarith) (by linarith) σ
     rw [show 2 + (s / 2 - 2) = s / 2 by ring, show 2 * (s / 2) = s by ring] at h
     have hn : 0 ≤ ‖lineCapHat W σ‖ ^ 2 := by positivity
     unfold lineCapEc
@@ -891,7 +804,7 @@ private theorem lineCapGD_le {s η μ : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (hη 
   set A := lineCapHat (lineCapPsi μ) σ
   set B := lineCapHat xx σ
   have h1 : ‖((σ ^ 2 : ℝ) : ℂ) * A‖ ^ 2 / w ≤ |σ| ^ (-2 * (s / 2 - 2)) * ‖A‖ ^ 2 := by
-    have h := lineCap_finiteGap_inv_weight_le (δ := s / 2 - 2) hη (by linarith) hσ
+    have h := finiteGap_inv_weight_le (δ := s / 2 - 2) hη (by linarith) hσ
     rw [show 2 + (s / 2 - 2) = s / 2 by ring] at h
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_pow,
       show (σ ^ 2) ^ 2 = σ ^ 4 by ring, mul_div_right_comm]
@@ -906,7 +819,7 @@ private theorem lineCapGD_le {s η μ : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (hη 
       |σ| ^ s * ‖B‖ ^ 2 + lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖B‖ ^ 2) := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hw0.le, mul_pow, sq, mul_assoc,
       mul_div_cancel_left₀ _ hw0.ne']
-    have h := lineCap_finiteGap_weight_le (δ := s / 2 - 2) hη hη1 (by linarith) (by linarith) σ
+    have h := finiteGap_weight_le (δ := s / 2 - 2) hη hη1 (by linarith) (by linarith) σ
     rw [show 2 + (s / 2 - 2) = s / 2 by ring, show 2 * (s / 2) = s by ring] at h
     unfold lineCapEc
     calc w * ‖B‖ ^ 2 ≤ (|σ| ^ s + s / 2 * 2 ^ max (s / 2 - 2) 0 * η ^ 2 * (2 + σ ^ 4)) * ‖B‖ ^ 2 :=
