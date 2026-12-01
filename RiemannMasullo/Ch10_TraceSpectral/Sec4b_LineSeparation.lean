@@ -50,8 +50,11 @@ section Real
 
 open scoped ContDiff
 
-/-- A smooth compactly supported profile whose first moment is not zero: a bump on `(1/2, 3/2)`. -/
-private theorem lineSep_profile :
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+A smooth compactly supported profile whose first moment is not zero: a bump on `(1/2, 3/2)`.
+Reconstruction: The paper does not state this; it is the profile of the gliding-hump tests here
+and in `Sec4b_LineSepTypes`. -/
+theorem lineSep_profile :
     ∃ f : ℝ → ℂ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ (∫ t : ℝ, (t : ℂ) * f t) ≠ 0 := by
   let b : ContDiffBump (1 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
   refine ⟨fun t ↦ (b t : ℂ), Complex.ofRealCLM.contDiff.comp b.contDiff,
@@ -659,9 +662,14 @@ private theorem lineSep_escape (a : ℝ) (ψ : PontryaginDual C𝔽) {Q : ℝ �
     (min_le_right _ _).trans (hgap.trans (le_mul_of_one_le_right (abs_nonneg _) hR1))
   linarith
 
-/-- The derivative on the line of the Mellin transform, at the character `η`, of the test
-`conj η · G(L)` is `i c ∫ t G(t) e^{iγt} dt`, with `c = lineTwoScalar F`. -/
-private theorem lineSep_deriv_characterNormTest (η : PontryaginDual C𝔽) (G : ℝ → ℂ)
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (a tool for the gliding humps, #7406).
+The derivative on the line of the Mellin transform, at the character `η`, of the test
+`conj η · G(L)` is `i c ∫ t G(t) e^{iγt} dt`, with `c = lineTwoScalar F`; the lemma gives its
+norm.
+Reconstruction: The paper does not state this; the transform is `c ∫ G(t) e^{iut} dt` through the
+pushforward of the class measure by the log norm (`lineTwo_integral_comp_log`), differentiated
+under the integral sign. -/
+theorem lineSep_deriv_characterNormTest (η : PontryaginDual C𝔽) (G : ℝ → ℂ)
     (hG : Continuous G) (φ : BruhatCompactSupport C𝔽)
     (hφ : ∀ x, φ.val x = ((η⁻¹ x : Circle) : ℂ) *
       G (Real.log ((ideleClassNorm F x : ℝ≥0) : ℝ))) (γ : ℝ) :
