@@ -316,5 +316,178 @@ theorem gR_isBigO_nhds (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K + 1) 
   have := hb (-t) (by rw [abs_neg, abs_of_pos ht0])
   linarith
 
+/-- The integral over the line of `|τ|^σ |U τ|²` from the half-line integral of `t^σ g(t)`. -/
+theorem integral_abs_rpow_eq_gR {σ : ℝ}
+    (hint : IntegrableOn (fun t ↦ t ^ σ * gR ps t) (Ioi 0)) :
+    Integrable (fun τ : ℝ ↦ |τ| ^ σ * ‖angularInvFourier (pwFunC ps) τ‖ ^ 2) ∧
+      ∫ τ, |τ| ^ σ * ‖angularInvFourier (pwFunC ps) τ‖ ^ 2 =
+        ∫ t in Ioi 0, t ^ σ * gR ps t := by
+  set h : ℝ → ℝ := fun τ ↦ ‖angularInvFourier (pwFunC ps) τ‖ ^ 2 with hh
+  set φ : ℝ → ℝ := fun τ ↦ |τ| ^ σ * h τ with hφ
+  have hhc : Continuous h := (continuous_angularInvFourier_pwFunC).norm.pow 2
+  have hφm : Measurable φ := (measurable_norm.pow_const σ).mul hhc.measurable
+  have hφ0 : ∀ τ, 0 ≤ φ τ := fun τ ↦ mul_nonneg (Real.rpow_nonneg (abs_nonneg _) _)
+    (sq_nonneg _)
+  set ψ : ℝ → ℝ := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ σ * gR ps t with hψ
+  have hψi : Integrable ψ := (integrable_indicator_iff measurableSet_Ioi).mpr hint
+  have hφi : Integrable φ := by
+    refine (hψi.add hψi.comp_neg).mono' hφm.aestronglyMeasurable ?_
+    filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with τ hτ
+    have hτ' : τ ≠ 0 := hτ
+    rw [Real.norm_of_nonneg (hφ0 τ)]
+    rcases lt_or_gt_of_ne hτ' with hneg | hpos
+    · have h1 : -τ ∈ Ioi (0 : ℝ) := neg_pos.mpr hneg
+      have h2 : τ ∉ Ioi (0 : ℝ) := not_lt.mpr hneg.le
+      simp only [hψ, Pi.add_apply, indicator_of_mem h1, indicator_of_notMem h2, zero_add, hφ, gR]
+      rw [abs_of_neg hneg, neg_neg]
+      have := sq_nonneg ‖angularInvFourier (pwFunC ps) (-τ)‖
+      nlinarith [Real.rpow_nonneg (neg_nonneg.mpr hneg.le) σ, sq_nonneg ‖angularInvFourier
+        (pwFunC ps) τ‖, mul_nonneg (Real.rpow_nonneg (neg_nonneg.mpr hneg.le) σ) this]
+    · have h1 : τ ∈ Ioi (0 : ℝ) := hpos
+      have h2 : -τ ∉ Ioi (0 : ℝ) := by simp only [mem_Ioi, not_lt]; linarith
+      simp only [hψ, Pi.add_apply, indicator_of_mem h1, indicator_of_notMem h2, add_zero, hφ, gR]
+      rw [abs_of_pos hpos]
+      have := sq_nonneg ‖angularInvFourier (pwFunC ps) (-τ)‖
+      nlinarith [Real.rpow_nonneg hpos.le σ, mul_nonneg (Real.rpow_nonneg hpos.le σ) this]
+  refine ⟨hφi, ?_⟩
+  rw [← integral_add_compl measurableSet_Ioi hφi, compl_Ioi, ← neg_zero,
+    ← integral_comp_neg_Ioi, neg_zero, ← integral_add hφi.integrableOn hφi.comp_neg.integrableOn]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+  have ht' : 0 < t := ht
+  simp only [hφ, hh, gR, abs_neg, abs_of_pos ht']
+  ring
+
+/-- The Mellin transform of `g` at a real point. -/
+theorem mellin_gR_ofReal (x : ℝ) :
+    mellin (fun t ↦ (gR ps t : ℂ)) ((2 * x + 1 : ℝ) : ℂ) =
+      ((∫ t in Ioi 0, t ^ (2 * x) * gR ps t : ℝ) : ℂ) := by
+  rw [mellin, ← integral_complex_ofReal]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+  have ht' : 0 < t := ht
+  rw [smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_cpow ht'.le]
+  congr 2
+  push_cast
+  ring
+
+/-! ## The identity theorem on a strip -/
+
+/-- If `F` is holomorphic on the strip `lo < Re w < hi` (which contains `(-1/2, 0)`), `R` is
+entire, and `F = R` on `(-1/2, 0)`, then `F = R` on the strip. -/
+theorem eq_on_strip {F Rf : ℂ → ℂ} {lo hi : ℝ} (hlo : lo ≤ -1 / 2) (hhi : 0 ≤ hi)
+    (hF : ∀ w : ℂ, lo < w.re → w.re < hi → DifferentiableAt ℂ F w) (hR : Differentiable ℂ Rf)
+    (hbase : ∀ z : ℝ, -1 / 2 < z → z < 0 → F z = Rf z) :
+    ∀ w : ℂ, lo < w.re → w.re < hi → F w = Rf w := by
+  set U := {w : ℂ | lo < w.re} ∩ {w : ℂ | w.re < hi} with hU
+  have hUo : IsOpen U := (isOpen_lt continuous_const Complex.continuous_re).inter
+    (isOpen_lt Complex.continuous_re continuous_const)
+  have hUc : Convex ℝ U := (convex_halfSpace_re_gt lo).inter (convex_halfSpace_re_lt hi)
+  have hFa : AnalyticOnNhd ℂ F U :=
+    DifferentiableOn.analyticOnNhd (fun w hw ↦ (hF w hw.1 hw.2).differentiableWithinAt) hUo
+  have hRa : AnalyticOnNhd ℂ Rf U := hR.differentiableOn.analyticOnNhd hUo
+  have hz0 : ((-1 / 4 : ℝ) : ℂ) ∈ U := by
+    refine ⟨?_, ?_⟩ <;> simp only [mem_ofPred_eq, Complex.ofReal_re] <;> linarith
+  have ht : Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[≠] (-1 / 4 : ℝ)) (𝓝[≠] ((-1 / 4 : ℝ) : ℂ)) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (Complex.continuous_ofReal.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+      (eventually_nhdsWithin_of_forall fun x hx ↦ Complex.ofReal_injective.ne hx)
+  have hev : ∀ᶠ x : ℝ in 𝓝[≠] (-1 / 4 : ℝ), F (x : ℂ) = Rf (x : ℂ) :=
+    eventually_nhdsWithin_of_eventually_nhds (Filter.eventually_of_mem
+      (Ioo_mem_nhds (by norm_num : (-1 / 2 : ℝ) < -1 / 4) (by norm_num : (-1 / 4 : ℝ) < 0))
+      fun x hx ↦ hbase x hx.1 hx.2)
+  have hfreq := ht.frequently (p := fun w : ℂ ↦ F w = Rf w) hev.frequently
+  intro w hw1 hw2
+  exact hFa.eqOn_of_preconnected_of_frequently_eq hRa hUc.isPreconnected hz0 hfreq ⟨hw1, hw2⟩
+
+theorem differentiable_epSumC {κ : ℂ → ℕ → ℕ → ℝ → ℂ}
+    (h : ∀ j j' d, Differentiable ℂ fun w ↦ κ w j j' d) :
+    Differentiable ℂ fun w ↦ epSumC ps K (κ w) := by
+  unfold epSumC
+  have hl : ∀ {ι : Type} (l : List ι) (f : ι → ℂ → ℂ), (∀ i ∈ l, Differentiable ℂ (f i)) →
+      Differentiable ℂ fun w ↦ (l.map fun i ↦ f i w).sum := by
+    intro ι l f hf
+    induction l with
+    | nil => simp
+    | cons i l ih =>
+      simp only [List.map_cons, List.sum_cons]
+      exact (hf i (by simp)).add (ih fun k hk ↦ hf k (by simp [hk]))
+  refine hl _ _ fun e _ ↦ ?_
+  refine Differentiable.fun_sum fun j _ ↦ ?_
+  refine hl _ _ fun e' _ ↦ ?_
+  refine Differentiable.fun_sum fun j' _ ↦ ?_
+  exact (differentiable_const _).mul (h j j' _)
+
+/-! ## The continuation -/
+
+/-- **Analytic continuation.** Let every nonzero jump have order `≥ ν` and the moments of order
+`< r` vanish. Then for `-(2r+1)/2 < s < ν + 1/2` the integral converges and
+`2 (-1)^{K+1} cos(πs) homSobForm u s = Σ w w' (-1)^{K-j} tR K s (2K-j-j') (x - x')`. -/
+theorem homSobForm_strip (hps : ∀ P ∈ ps, P.a < P.b ∧ P.c.length ≤ K + 1) (ν r : ℕ)
+    (hν : ∀ x : ℚ, ∀ j, jumpAt ps x j ≠ 0 → ν ≤ j) (hmom : ∀ k < r, momentQ ps k = 0) {s : ℝ}
+    (hs0 : -(2 * r + 1) / 2 < s) (hs1 : s < ν + 1 / 2) :
+    Integrable (fun τ : ℝ ↦ |τ| ^ (2 * s) * ‖angularInvFourier (pwFunC ps) τ‖ ^ 2) ∧
+      2 * (-1 : ℝ) ^ (K + 1) * Real.cos (Real.pi * s) * homSobForm (pwFunC ps) s =
+        epSumR ps K fun j j' d ↦ (-1 : ℝ) ^ (K - j) * tR K s (2 * K - j - j') d := by
+  have hloc : LocallyIntegrableOn (gR ps) (Ioi 0) :=
+    continuous_gR.continuousOn.locallyIntegrableOn measurableSet_Ioi
+  have top := gR_isBigO_atTop hps ν hν
+  have bot := gR_isBigO_nhds hps r hmom
+  have hreal : ∀ x : ℝ, -(2 * r + 1) / 2 < x → x < ν + 1 / 2 →
+      Integrable (fun τ : ℝ ↦ |τ| ^ (2 * x) * ‖angularInvFourier (pwFunC ps) τ‖ ^ 2) ∧
+        homSobForm (pwFunC ps) x = 2 * Real.pi * ∫ t in Ioi 0, t ^ (2 * x) * gR ps t := by
+    intro x hx0 hx1
+    have hI := mellin_convergent_of_isBigO_scalar hloc top (s := 2 * x + 1) (by linarith) bot
+      (by linarith)
+    simp only [add_sub_cancel_right] at hI
+    obtain ⟨h1, h2⟩ := integral_abs_rpow_eq_gR hI
+    exact ⟨h1, by rw [homSobForm, h2]⟩
+  set gc : ℝ → ℂ := fun t ↦ (gR ps t : ℂ) with hgc
+  have topC : gc =O[atTop] fun t : ℝ ↦ t ^ (-(2 * ν + 2 : ℝ)) :=
+    IsBigO.of_norm_left (by simpa [gc, Complex.norm_real] using top.norm_left)
+  have botC : gc =O[𝓝[>] 0] fun t : ℝ ↦ t ^ (-(-(2 * r) : ℝ)) :=
+    IsBigO.of_norm_left (by simpa [gc, Complex.norm_real] using bot.norm_left)
+  have hlocC : LocallyIntegrableOn gc (Ioi 0) :=
+    (Complex.continuous_ofReal.comp continuous_gR).continuousOn.locallyIntegrableOn
+      measurableSet_Ioi
+  set F : ℂ → ℂ := fun w ↦ 2 * (-1 : ℂ) ^ (K + 1) * Complex.cos (Real.pi * w) *
+    (2 * Real.pi * mellin gc (2 * w + 1)) with hF
+  set Rf : ℂ → ℂ := fun w ↦
+    epSumC ps K fun j j' d ↦ (-1 : ℂ) ^ (K - j) * tC K w (2 * K - j - j') d with hRf
+  have hFd : ∀ w : ℂ, -(2 * r + 1) / 2 < w.re → w.re < ν + 1 / 2 → DifferentiableAt ℂ F w := by
+    intro w hw0 hw1
+    have hm : DifferentiableAt ℂ (mellin gc) (2 * w + 1) :=
+      mellin_differentiableAt_of_isBigO_rpow hlocC topC (by simp; linarith) botC
+        (by simp; linarith)
+    have hlin : DifferentiableAt ℂ (fun w : ℂ ↦ 2 * w + 1) w := by fun_prop
+    have hm' : DifferentiableAt ℂ (mellin gc ∘ fun w : ℂ ↦ 2 * w + 1) w := hm.comp w hlin
+    have hc : DifferentiableAt ℂ (fun w : ℂ ↦ Complex.cos (Real.pi * w)) w := by fun_prop
+    exact ((differentiableAt_const _).mul hc).mul ((differentiableAt_const _).mul hm')
+  have hRd : Differentiable ℂ Rf :=
+    differentiable_epSumC fun j j' d ↦ (differentiable_const _).mul (differentiable_tC _ _)
+  have hval : ∀ x : ℝ, -(2 * r + 1) / 2 < x → x < ν + 1 / 2 →
+      F x = ((2 * (-1 : ℝ) ^ (K + 1) * Real.cos (Real.pi * x) * homSobForm (pwFunC ps) x : ℝ)
+        : ℂ) := by
+    intro x hx0 hx1
+    rw [(hreal x hx0 hx1).2, hF]
+    simp only
+    rw [show (2 * (x : ℂ) + 1) = ((2 * x + 1 : ℝ) : ℂ) by push_cast; ring, mellin_gR_ofReal]
+    push_cast
+    ring
+  have hRval : ∀ x : ℝ, Rf x =
+      ((epSumR ps K fun j j' d ↦ (-1 : ℝ) ^ (K - j) * tR K x (2 * K - j - j') d : ℝ) : ℂ) := by
+    intro x
+    rw [ofReal_epSumR, hRf]
+    simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_neg, Complex.ofReal_one,
+      ofReal_tR]
+  have hbase : ∀ z : ℝ, -1 / 2 < z → z < 0 → F z = Rf z := by
+    intro z hz0 hz1
+    rw [hval z (by linarith [(Nat.cast_nonneg r : (0 : ℝ) ≤ r)])
+      (by linarith [(Nat.cast_nonneg ν : (0 : ℝ) ≤ ν)]), hRval, (homSobForm_base hps hz0 hz1).2]
+  have heq := eq_on_strip (lo := -(2 * r + 1) / 2) (hi := ν + 1 / 2)
+    (by linarith [(Nat.cast_nonneg r : (0 : ℝ) ≤ r)])
+    (by linarith [(Nat.cast_nonneg ν : (0 : ℝ) ≤ ν)]) hFd hRd hbase s
+    (by simpa using hs0) (by simpa using hs1)
+  rw [hval s hs0 hs1, hRval] at heq
+  exact ⟨(hreal s hs0 hs1).1, Complex.ofReal_injective heq⟩
+
 end HomSob
 end RiemannMasullo
