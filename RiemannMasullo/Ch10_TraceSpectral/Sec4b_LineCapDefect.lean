@@ -39,7 +39,8 @@ The bound on `F₀(m)` is the same argument with the data `(1, 0)`.
 
 The proposition `LineCapDefectBound s` collects the data `μ, x, V, V₀`, the scale-free bounds
 `D, N, N₀`, the `L²` data, `η₀`, and the final arithmetic. It is discharged on `[4, 135/32]` in
-`Sec4b_LineCapDefectExact`, and on `(3, 5]` by the certificate of the scope note on #7406.
+`Sec4b_LineCapDefectExact`, and on `(3, 5]` by the certificate of the scope note on #7406
+(`Sec4b_LineCapDefectCert` and `Sec4b_LineCapDefectAll`).
 -/
 
 @[expose] public noncomputable section
