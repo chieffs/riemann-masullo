@@ -836,6 +836,201 @@ private theorem lineCap_profVec_coord (χ : PontryaginDual C₁ → PontryaginDu
       · rfl
   · rw [if_neg hω, hcoord, if_neg hω]
 
+/-- `‖z + w‖² = ‖z‖² + 2 Re(z conj w) + ‖w‖²`. -/
+private theorem lineCap_norm_add_sq (z w : ℂ) :
+    ‖z + w‖ ^ 2 = ‖z‖ ^ 2 + 2 * (z * star w).re + ‖w‖ ^ 2 := by
+  rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
+    Complex.normSq_apply, Complex.normSq_apply, Complex.normSq_apply]
+  simp only [Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.add_re,
+    Complex.add_im]
+  ring
+
+/-- The rescaled `D²` integrand: `‖σ² Ψ̂ + w x̂‖² / w`, `w = (η² + σ²)^{s/2}`. -/
+private def lineCapGD (s η μ : ℝ) (xx : ℝ → ℝ) (σ : ℝ) : ℝ :=
+  ‖((σ ^ 2 : ℝ) : ℂ) * lineCapHat (lineCapPsi μ) σ +
+      (((η ^ 2 + σ ^ 2) ^ (s / 2) : ℝ) : ℂ) * lineCapHat xx σ‖ ^ 2 / (η ^ 2 + σ ^ 2) ^ (s / 2)
+
+/-- AM-GM for the cross term: `σ² ‖a‖ ‖b‖ ≤ ½ (|σ|^{-2δ} ‖a‖² + |σ|^{4+2δ} ‖b‖²)`. -/
+private theorem lineCap_cross_le {σ δ : ℝ} (hσ : σ ≠ 0) (a b : ℝ) :
+    σ ^ 2 * (a * b) ≤ (|σ| ^ (-2 * δ) * a ^ 2 + |σ| ^ (4 + 2 * δ) * b ^ 2) / 2 := by
+  have hx : 0 < |σ| := abs_pos.mpr hσ
+  set p := |σ| ^ (-δ) with hp
+  set q := |σ| ^ (2 + δ) with hq
+  have hpq : p * q = σ ^ 2 := by
+    rw [hp, hq, ← Real.rpow_add hx, show -δ + (2 + δ) = (2 : ℝ) by ring, Real.rpow_two, sq_abs]
+  have hp2 : |σ| ^ (-2 * δ) = p ^ 2 := by
+    rw [hp, ← Real.rpow_natCast, ← Real.rpow_mul hx.le]; congr 1; push_cast; ring
+  have hq2 : |σ| ^ (4 + 2 * δ) = q ^ 2 := by
+    rw [hq, ← Real.rpow_natCast, ← Real.rpow_mul hx.le]; congr 1; push_cast; ring
+  rw [hp2, hq2, ← hpq]
+  nlinarith [sq_nonneg (p * a - q * b)]
+
+/-- The pointwise bound on the rescaled `D²` integrand by the scale-free one plus the finite-gap
+correction, for `σ ≠ 0`. -/
+private theorem lineCapGD_le {s η μ : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (hη : 0 < η) (hη1 : η ≤ 1)
+    (xx : ℝ → ℝ) {σ : ℝ} (hσ : σ ≠ 0) :
+    lineCapGD s η μ xx σ ≤
+      |σ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) σ‖ ^ 2 +
+        2 * (σ ^ 2 * (lineCapHat (lineCapPsi μ) σ * star (lineCapHat xx σ)).re) +
+        |σ| ^ s * ‖lineCapHat xx σ‖ ^ 2 +
+        lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat xx σ‖ ^ 2) := by
+  set w := (η ^ 2 + σ ^ 2) ^ (s / 2) with hw
+  have hw0 : 0 < w := Real.rpow_pos_of_pos (by positivity) _
+  set A := lineCapHat (lineCapPsi μ) σ
+  set B := lineCapHat xx σ
+  have h1 : ‖((σ ^ 2 : ℝ) : ℂ) * A‖ ^ 2 / w ≤ |σ| ^ (-2 * (s / 2 - 2)) * ‖A‖ ^ 2 := by
+    have h := lineCap_finiteGap_inv_weight_le (δ := s / 2 - 2) hη (by linarith) hσ
+    rw [show 2 + (s / 2 - 2) = s / 2 by ring] at h
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_pow,
+      show (σ ^ 2) ^ 2 = σ ^ 4 by ring, mul_div_right_comm]
+    exact mul_le_mul_of_nonneg_right h (by positivity)
+  have h2 : 2 * (((σ ^ 2 : ℝ) : ℂ) * A * star ((w : ℂ) * B)).re / w =
+      2 * (σ ^ 2 * (A * star B).re) := by
+    rw [star_mul', show star (w : ℂ) = (w : ℂ) from Complex.conj_ofReal w]
+    rw [show ((σ ^ 2 : ℝ) : ℂ) * A * ((w : ℂ) * star B) = ((σ ^ 2 * w : ℝ) : ℂ) * (A * star B) by
+      push_cast; ring, Complex.re_ofReal_mul]
+    field_simp
+  have h3 : ‖(w : ℂ) * B‖ ^ 2 / w ≤
+      |σ| ^ s * ‖B‖ ^ 2 + lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖B‖ ^ 2) := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hw0.le, mul_pow, sq, mul_assoc,
+      mul_div_cancel_left₀ _ hw0.ne']
+    have h := lineCap_finiteGap_weight_le (δ := s / 2 - 2) hη hη1 (by linarith) (by linarith) σ
+    rw [show 2 + (s / 2 - 2) = s / 2 by ring, show 2 * (s / 2) = s by ring] at h
+    unfold lineCapEc
+    calc w * ‖B‖ ^ 2 ≤ (|σ| ^ s + s / 2 * 2 ^ max (s / 2 - 2) 0 * η ^ 2 * (2 + σ ^ 4)) * ‖B‖ ^ 2 :=
+          mul_le_mul_of_nonneg_right h (by positivity)
+      _ = _ := by ring
+  unfold lineCapGD
+  rw [lineCap_norm_add_sq, add_div, add_div]
+  linarith
+
+/-- The integrated bound on the rescaled `D²`: `∫ G_D ≤ P + 2C + R + E η² ∫ (2 + σ⁴) |x̂|²`, with
+`G_D ≥ 0` and the cross term integrable. -/
+private theorem lineCap_ID_le {s η μ : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (hη : 0 < η) (hη1 : η ≤ 1)
+    {xx : ℝ → ℝ} (hxm : Measurable xx)
+    (hP : Integrable fun τ : ℝ ↦ |τ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) τ‖ ^ 2)
+    (hx1 : Integrable fun τ : ℝ ↦ |τ| ^ s * ‖lineCapHat xx τ‖ ^ 2)
+    (hx2 : Integrable fun τ : ℝ ↦ (2 + τ ^ 4) * ‖lineCapHat xx τ‖ ^ 2) :
+    Integrable (fun τ : ℝ ↦ τ ^ 2 * (lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re) ∧
+      (∀ σ, 0 ≤ lineCapGD s η μ xx σ) ∧
+      ∫ σ, lineCapGD s η μ xx σ ≤
+        (∫ τ, |τ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) τ‖ ^ 2) +
+          2 * (∫ τ, τ ^ 2 * (lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re) +
+          (∫ τ, |τ| ^ s * ‖lineCapHat xx τ‖ ^ 2) +
+          lineCapEc s * η ^ 2 * ∫ τ, (2 + τ ^ 4) * ‖lineCapHat xx τ‖ ^ 2 := by
+  have hAm : Measurable (lineCapHat (lineCapPsi μ)) := by
+    unfold lineCapHat
+    refine measurable_angularInvFourier (Complex.measurable_ofReal.comp ?_)
+    unfold lineCapPsi
+    refine Measurable.ite ?_ (by fun_prop) measurable_const
+    exact (measurableSet_lt measurable_const measurable_id).inter
+      (measurableSet_lt measurable_id measurable_const)
+  have hBm : Measurable (lineCapHat xx) := by
+    unfold lineCapHat
+    exact measurable_angularInvFourier (Complex.measurable_ofReal.comp hxm)
+  have hne : ∀ᵐ τ : ℝ, τ ≠ 0 := by
+    rw [ae_iff]; simp
+  have hC : Integrable fun τ : ℝ ↦
+      τ ^ 2 * (lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re := by
+    refine ((hP.add hx1).div_const 2).mono' (by fun_prop) ?_
+    filter_upwards [hne] with τ hτ
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg τ)]
+    have hre : |(lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re| ≤
+        ‖lineCapHat (lineCapPsi μ) τ‖ * ‖lineCapHat xx τ‖ := by
+      refine (Complex.abs_re_le_norm _).trans ?_
+      rw [norm_mul, norm_star]
+    have h := lineCap_cross_le (δ := s / 2 - 2) hτ ‖lineCapHat (lineCapPsi μ) τ‖
+      ‖lineCapHat xx τ‖
+    rw [show 4 + 2 * (s / 2 - 2) = s by ring] at h
+    calc τ ^ 2 * |(lineCapHat (lineCapPsi μ) τ * star (lineCapHat xx τ)).re|
+        ≤ τ ^ 2 * (‖lineCapHat (lineCapPsi μ) τ‖ * ‖lineCapHat xx τ‖) :=
+          mul_le_mul_of_nonneg_left hre (sq_nonneg τ)
+      _ ≤ _ := by simpa [mul_comm] using h
+  have hG0 (σ : ℝ) : 0 ≤ lineCapGD s η μ xx σ := by
+    unfold lineCapGD
+    positivity
+  refine ⟨hC, hG0, ?_⟩
+  have hH : Integrable fun σ : ℝ ↦
+      |σ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) σ‖ ^ 2 +
+        2 * (σ ^ 2 * (lineCapHat (lineCapPsi μ) σ * star (lineCapHat xx σ)).re) +
+        |σ| ^ s * ‖lineCapHat xx σ‖ ^ 2 +
+        lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat xx σ‖ ^ 2) :=
+    ((hP.add (hC.const_mul 2)).add hx1).add (hx2.const_mul _)
+  calc ∫ σ, lineCapGD s η μ xx σ
+      ≤ ∫ σ, (|σ| ^ (-2 * (s / 2 - 2)) * ‖lineCapHat (lineCapPsi μ) σ‖ ^ 2 +
+          2 * (σ ^ 2 * (lineCapHat (lineCapPsi μ) σ * star (lineCapHat xx σ)).re) +
+          |σ| ^ s * ‖lineCapHat xx σ‖ ^ 2 +
+          lineCapEc s * η ^ 2 * ((2 + σ ^ 4) * ‖lineCapHat xx σ‖ ^ 2)) := by
+        refine integral_mono_of_nonneg (ae_of_all _ hG0) hH ?_
+        filter_upwards [hne] with σ hσ
+        exact lineCapGD_le hs3 hs5 hη hη1 xx hσ
+    _ = _ := by
+        rw [integral_add, integral_add, integral_add, integral_const_mul, integral_const_mul]
+        · exact hP
+        · exact hC.const_mul 2
+        · exact hP.add (hC.const_mul 2)
+        · exact hx1
+        · exact (hP.add (hC.const_mul 2)).add hx1
+        · exact hx2.const_mul _
+
+/-- The pointwise identity behind `‖Z‖²`: with `λ = c π η^{s-1}`, the weighted square of
+`conj Φ (1 + τ²)^{-s/2} - λ c⁻¹ U_X` is `π² η^s G_D(εητ)`. -/
+private theorem lineCap_UZ_eq {s μ ε γ η c : ℝ} (hε : ε = 1 ∨ ε = -1) (hη : 0 < η) (hc : 0 < c)
+    (xx : ℝ → ℝ) (τ : ℝ) :
+    ‖star (lineCapPhi μ ε γ η τ) * ((((1 + τ ^ 2) ^ (s / 2))⁻¹ : ℝ) : ℂ) -
+        ((c * Real.pi * η ^ (s - 1) : ℝ) : ℂ) *
+          (((c⁻¹ : ℝ) : ℂ) * angularInvFourier (lineCapProf 1 xx ε γ η) τ)‖ ^ 2 *
+      (1 + τ ^ 2) ^ (s / 2) =
+    Real.pi ^ 2 * η ^ s * lineCapGD s η μ xx (ε * η * τ) := by
+  have hεε := lineCap_eps_sq hε
+  set d := (1 + τ ^ 2) ^ (s / 2) with hd_def
+  have hd : 0 < d := by positivity
+  have hw := lineCap_weight_scale hε hη s τ
+  rw [← hd_def] at hw
+  set w := (η ^ 2 + (ε * η * τ) ^ 2) ^ (s / 2) with hw_def
+  have hηs : 0 < η ^ s := Real.rpow_pos_of_pos hη s
+  have hdw : η ^ s * d = w := by rw [hw]; field_simp
+  have hΦ : lineCapPhi μ ε γ η τ = -((Real.pi * η ^ 2 * τ ^ 2 : ℝ) : ℂ) *
+      Complex.exp ((γ : ℂ) * Complex.I * τ) * lineCapHat (lineCapPsi μ) (-(ε * η * τ)) := by
+    unfold lineCapPhi
+    exact lineCap_midpoint_exp μ hε γ η τ
+  have hstarE : star (Complex.exp ((γ : ℂ) * Complex.I * τ)) =
+      Complex.exp (↑(-(γ * τ)) * Complex.I) := by
+    rw [Complex.star_def, ← Complex.exp_conj]
+    congr 1
+    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+    push_cast
+    ring
+  have hA := lineCapProf_hat 1 xx hε hη γ τ
+  set E := Complex.exp (↑(-(γ * τ)) * Complex.I) with hE
+  have hEn : ‖E‖ = 1 := Complex.norm_exp_ofReal_mul_I _
+  have e1 : ((Real.pi * η ^ 2 * τ ^ 2 : ℝ) : ℂ) * ((d⁻¹ : ℝ) : ℂ) =
+      ((Real.pi * d⁻¹ : ℝ) : ℂ) * (((ε * η * τ) ^ 2 : ℝ) : ℂ) := by
+    have : Real.pi * η ^ 2 * τ ^ 2 * d⁻¹ = Real.pi * d⁻¹ * (ε * η * τ) ^ 2 := by
+      linear_combination (-(Real.pi * d⁻¹ * η ^ 2 * τ ^ 2)) * hεε
+    exact_mod_cast this
+  have e2 : ((c * Real.pi * η ^ (s - 1) : ℝ) : ℂ) * ((c⁻¹ : ℝ) : ℂ) * (η : ℂ) =
+      ((Real.pi * d⁻¹ : ℝ) : ℂ) * (w : ℂ) := by
+    have h1 : η ^ (s - 1) * η = η ^ s := by
+      rw [Real.rpow_sub hη, Real.rpow_one]; field_simp
+    have : c * Real.pi * η ^ (s - 1) * c⁻¹ * η = Real.pi * d⁻¹ * w := by
+      rw [← hdw]; field_simp; linear_combination h1
+    exact_mod_cast this
+  have hinner : star (lineCapPhi μ ε γ η τ) * ((d⁻¹ : ℝ) : ℂ) -
+      ((c * Real.pi * η ^ (s - 1) : ℝ) : ℂ) *
+        (((c⁻¹ : ℝ) : ℂ) * angularInvFourier (lineCapProf 1 xx ε γ η) τ) =
+      E * (-((Real.pi * d⁻¹ : ℝ) : ℂ) * ((((ε * η * τ) ^ 2 : ℝ) : ℂ) *
+        lineCapHat (lineCapPsi μ) (ε * η * τ) + (w : ℂ) * lineCapHat xx (ε * η * τ))) := by
+    rw [hΦ, hA, star_mul', star_mul', star_neg, hstarE, lineCapHat_star_neg, Complex.star_def,
+      Complex.conj_ofReal]
+    linear_combination (-(E * lineCapHat (lineCapPsi μ) (ε * η * τ))) * e1 +
+      (-(E * lineCapHat xx (ε * η * τ))) * e2
+  rw [hinner, norm_mul, hEn, one_mul, norm_mul, norm_neg, Complex.norm_real,
+    Real.norm_of_nonneg (by positivity)]
+  unfold lineCapGD
+  rw [← hw_def, ← hdw]
+  field_simp
+
 end Reduction
 
 end RiemannMasullo
