@@ -134,9 +134,9 @@ theorem finiteGap_inv_weight_le {η δ : ℝ} (hη : 0 < η) (hδ : -2 ≤ δ) {
     _ = |τ| ^ (-2 * δ) := by
         rw [h4, ← Real.rpow_sub hx]; congr 1; ring
 
-/-- Integrated form of `finiteGap_weight_le`, with the first integral on the right in
-parentheses. -/
-theorem finiteGap_integral_le' {η δ : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) (hδ : -1 ≤ δ) (hδ1 : δ ≤ 1)
+-- The right-hand side is parenthesized so that each integral binds separately.
+/-- Integrated form of `finiteGap_weight_le`. -/
+theorem finiteGap_integral_le {η δ : ℝ} (hη : 0 < η) (hη1 : η ≤ 1) (hδ : -1 ≤ δ) (hδ1 : δ ≤ 1)
     {U : ℝ → ℂ} (hU : AEStronglyMeasurable U)
     (h₁ : Integrable fun τ ↦ ‖U τ‖ ^ 2 * |τ| ^ (2 * (2 + δ)))
     (h₂ : Integrable fun τ ↦ ‖U τ‖ ^ 2 * (2 + τ ^ 4)) :
@@ -212,10 +212,10 @@ private lemma integral_mul_abs_rpow_le_wmean {g : ℝ → ℝ} (hg : ∀ τ, 0 �
     _ = _ := by rw [integral_add (ha.const_mul w₁) (hb.const_mul w₂), integral_const_mul,
           integral_const_mul]
 
+-- The right-hand side is parenthesized so that each integral binds separately.
 /-- Convexity of `t ↦ ∫ g |τ|^t`: for `a ≤ t ≤ b` and `g ≥ 0`, with the two end integrals
-finite, the middle one is finite and below the chord (first integral on the right in
-parentheses). -/
-theorem integral_mul_abs_rpow_le_chord' {g : ℝ → ℝ} (hg : ∀ τ, 0 ≤ g τ)
+finite, the middle one is finite and below the chord. -/
+theorem integral_mul_abs_rpow_le_chord {g : ℝ → ℝ} (hg : ∀ τ, 0 ≤ g τ)
     (hgm : AEStronglyMeasurable g) {a b t : ℝ} (hab : a < b) (hat : a ≤ t) (htb : t ≤ b)
     (ha : Integrable fun τ ↦ g τ * |τ| ^ a) (hb : Integrable fun τ ↦ g τ * |τ| ^ b) :
     Integrable (fun τ ↦ g τ * |τ| ^ t) ∧
@@ -227,11 +227,11 @@ theorem integral_mul_abs_rpow_le_chord' {g : ℝ → ℝ} (hg : ∀ τ, 0 ≤ g 
   · field_simp; ring
   · field_simp; ring
 
+-- The right-hand side is parenthesized so that each integral binds separately.
 /-- The form the certificate uses: two weights of opposite exponent sign and a constant. For
 `δa ≤ δ ≤ δb`, `P δ = ∫ gP |τ|^{-2δ}`, `R δ = ∫ gR |τ|^{2δ}`:
-`P δ - 2B + R δ ≤ max (P δa - 2B + R δa) (P δb - 2B + R δb)`, with each `P` integral in
-parentheses. -/
-theorem integral_pair_le_max' {gP gR : ℝ → ℝ} (hP : ∀ τ, 0 ≤ gP τ) (hR : ∀ τ, 0 ≤ gR τ)
+`P δ - 2B + R δ ≤ max (P δa - 2B + R δa) (P δb - 2B + R δb)`. -/
+theorem integral_pair_le_max {gP gR : ℝ → ℝ} (hP : ∀ τ, 0 ≤ gP τ) (hR : ∀ τ, 0 ≤ gR τ)
     (hPm : AEStronglyMeasurable gP) (hRm : AEStronglyMeasurable gR)
     {δa δb δ : ℝ} (hab : δa < δb) (h1 : δa ≤ δ) (h2 : δ ≤ δb) (B : ℝ)
     (hPa : Integrable fun τ ↦ gP τ * |τ| ^ (-2 * δa))
