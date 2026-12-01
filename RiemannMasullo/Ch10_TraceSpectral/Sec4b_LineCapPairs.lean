@@ -36,9 +36,9 @@ one step that needs it is taken here as a hypothesis.
 * `linePolySep_of_blocks_bddAbove_line_sob_of_finite` (B5): with finitely many types per test,
   `LinePolySep`.
 
-The statement over `ℚ` (B6) is in `Sec4b_Isolated`, the only file that imports this one. The
-open statement stays open; every result here that concerns it takes its conclusion as a
-hypothesis, and B1 is a hypothesis too.
+The statement over `ℚ` (B6) is in `Sec4b_Isolated`; `Sec4b_LineCapPairsHigh` (`5 < s ≤ 9`) and
+`Sec4b_Isolated` are the only files that import this one. The open statement stays open; every
+result here that concerns it takes its conclusion as a hypothesis, and B1 is a hypothesis too.
 -/
 
 @[expose] public noncomputable section
@@ -139,7 +139,7 @@ private theorem lineCap_ceil_eq_two {s : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) :
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the final arithmetic of the cap pairs, #7406). If
 `X c h ≤ P (h/2)^θ (h/2) + B₂ (h/2)² / c` with `0 < h ≤ 2 η₀`, `c > 0`, `0 ≤ θ ≤ 1` and
 `P, B₂ ≥ 0`, then `X ≤ (P + B₂ η₀^{1 - θ} / c) / (2 c) · h^θ`. -/
-private theorem lineCap_final {X c η₀ h θ P B₂ : ℝ} (hc : 0 < c) (hh : 0 < h) (hh0 : h ≤ 2 * η₀)
+theorem lineCap_final {X c η₀ h θ P B₂ : ℝ} (hc : 0 < c) (hh : 0 < h) (hh0 : h ≤ 2 * η₀)
     (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (hP : 0 ≤ P) (hB₂ : 0 ≤ B₂)
     (hX : X * (c * h) ≤ P * (h / 2) ^ θ * (h / 2) + B₂ * (h / 2) ^ 2 / c) :
     X ≤ (P + B₂ * η₀ ^ (1 - θ) / c) / (2 * c) * h ^ θ := by
@@ -540,7 +540,7 @@ private theorem lineCap_output_coord (hs3 : 3 < s) (hs5 : s ≤ 5) (φ : BruhatC
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the output of a jet of order zero, #7406). A vector of the
 orthogonal complement of the theta subspace whose coordinates all vanish is zero. -/
-private theorem lineCap_eq_zero_of_coords (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
+theorem lineCap_eq_zero_of_coords (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
     (x : jets(χ) → Hs) (f : jets(χ) → StrongDual ℂ Hs) (hb : Bases(χ, x, f)) {D : W(s)}
     (hD : D ∈ (Θ₀)ᗮ) (hc : ∀ l : jets(χ), f l ((Θ₀).mkQ D) = 0) : D = 0 := by
   have hq : (Θ₀).mkQ D = 0 :=

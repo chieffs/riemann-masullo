@@ -5,6 +5,7 @@ public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobolev
 public import RiemannMasullo.ForMathlib.Analysis.Fourier.BesselHatEnergy
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSeparation
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineCapPairs
+public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineCapPairsHigh
 import RiemannMasullo.Ch10_TraceSpectral.Sec1
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineTwo
 import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineMid
@@ -2540,5 +2541,99 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_between_rat (hline : �
       f hχ he horder hb hline hs3 hbdd φ₀⟩
 
 end LineSobBetweenRat
+
+end RiemannMasullo.Isolated
+
+/-! ### `5 < s ≤ 9`, from bounds on the Hermite defect and on the higher cap lifts
+
+At width zero and `5 < s ≤ 9` the forward direction holds at every pair of zeros once the Hermite
+defect of the basis is bounded below (`LineCapHermiteDefect`) and its higher cap lifts are bounded
+at the midpoints (`LineCapHigherJetBound`), `Sec4b_LineCapPairsHigh`. Over `ℚ` the open statement
+is then equivalent to `LinePolySep`. -/
+
+namespace RiemannMasullo.Isolated
+
+section LineCapHighRat
+
+set_option quotPrecheck false
+
+attribute [local instance] instIdeleClassMeasurableSpaceSec1 instIdeleClassBorelSpaceSec1
+  instIdeleClassT2Sec1 instIdeleClassLocallyCompactSec1 instIdeleClassSecondCountableSec1
+  instIdeleClassHaarMeasureSec1
+attribute [local instance] uniformContinuousConstSMul_of_continuousConstSMul
+
+local notation "Cℚ" => IdeleClassGroup (𝓞 ℚ) ℚ
+local notation "C₁ℚ" => (ideleClassNorm ℚ).ker
+
+variable (a : ℝ) {α s : ℝ} (hα : 0 ≤ α) (hs : 1 < s)
+
+local notation "hs₀" => (zero_le_one.trans hs.le)
+local notation "hI" => (neg_nonpos.mpr hα).trans hα
+local notation "Θ₀" => globalThetaSobolev ℚ a hI hs₀
+local notation "H(" a ", " hα ", " hs ")" =>
+  spectralSobolevQuotient ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans (le_of_lt hs))
+local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
+local notation "Aφ(" φ ")" => hardySobolevTestAction (ideleClassTamagawaMeasure ℚ)
+  (continuousIdeleClassNorm ℚ) (-α) α s hI hs₀ φ
+local notation "Gₐ" => geometricProjection (F := ℚ) a hα hs₀
+local notation "order(" χ ", " a ", " z ")" =>
+  meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
+    (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "zeros(" χ ", " a ", " α ")" => {z : PontryaginDual C₁ℚ × ℝ × ℝ //
+  z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
+local notation "jetCount(" χ ", " z ")" =>
+  spectralStripMultiplicity α s (z).val.2.1 (order(χ, a, (z).val)).untop₀.toNat
+local notation "jets(" χ ")" => SpectralStripJetIndex (F := ℚ) χ a α s
+local notation "jet(" χ ", " z ", " m ")" =>
+  (⟨((z).val.1, (z).val.2.1, (z).val.2.2, (m).val), (m).isLt⟩ : jets(χ))
+local notation "Bases(" χ ", " x ", " f ")" => (IsSpectralMarkushevichBasis x f ∧ ∀ j,
+  spectralSobolevDualEmbedding ℚ a ((neg_nonpos.mpr hα).trans hα) (zero_le_one.trans hs.le) (f j) =
+    (spectralStripJet_memLp χ hα (zero_le_one.trans hs.le) j).toLp
+      (spectralZeroJet (F := ℚ) (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
+local notation "geometricBlock(" φ ", " χ ", " x ", " f ", " z ")" =>
+  (∑ m : Fin (jetCount(χ, z)),
+    (⟨((f jet(χ, z, m)).comp (Θ₀).mkQL).smulRight (Gₐ (Aφ(φ) (Sₐ(x jet(χ, z, m))))),
+      smulRight_mem_nuclearEndomorphisms _ _⟩ : nuclearEndomorphisms _))
+local notation "blocksBdd(" φ ", " χ ", " x ", " f ")" =>
+  BddAbove (range fun K : Finset zeros(χ, a, α) ↦
+    traceNorm (∑ z ∈ K, geometricBlock(φ, χ, x, f, z)))
+
+/-- Paper: Theorem 10.4.3.5(2), p. 472. Over `ℚ`, at width zero and `5 < s ≤ 9`, for a
+basepoint choice `χ` trivial on the image of a norm section `τ`: if every Markushevich basis
+realizing the strip jets satisfies the lower bound `LineCapHermiteDefect` on its Hermite defect
+(B1 of the scope note on #7406) and the bound `LineCapHigherJetBound` on its higher cap lifts, then
+the open statement `spectralStripGeometricKernel_blocks_bddAbove` for every test and every such
+basis is equivalent to polynomial separation of the zeros on the line `Re = a`, the named open
+statement S₁ (`LinePolySep a χ`). This is
+`blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect` at `5 < s ≤ 9`, where a zero keeps
+up to `⌈(s - 1)/2⌉ ∈ {3, 4}` jets.
+Deviation: The frozen statement B6 of the scope note on #7406 is for every `s > 3`, without the
+hypotheses `hdef` and `hjet`; this is its case `5 < s ≤ 9`, with both for every basis as
+hypotheses. Neither is a statement of the paper, and neither is proved in Lean. The open
+statement keeps its `sorry`, and so does S₁.
+Reconstruction: The paper does not state the case of `ℚ`. `←` is
+`lineSob_blocks_bddAbove_of_linePolySep` (every `s > 2`); `→` is
+`linePolySep_of_blocks_bddAbove_line_sob_of_finite_high` at the basis of
+`spectralStripMarkushevichBasis`, with `rat_finite_angularTypes`. -/
+theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect_high (ha : 0 < a)
+    (χ : PontryaginDual C₁ℚ → PontryaginDual Cℚ) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* Cℚ) (hτ : Function.RightInverse τ (ideleClassNorm ℚ))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1) (hline : α = 0) (hs5 : 5 < s) (hs9 : s ≤ 9)
+    (hdef : ∀ (x : jets(χ) → H(a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(a, hα, hs)),
+      Bases(χ, x, f) → LineCapHermiteDefect a hα hs χ x)
+    (hjet : ∀ (x : jets(χ) → H(a, hα, hs)) (f : jets(χ) → StrongDual ℂ H(a, hα, hs)),
+      Bases(χ, x, f) → LineCapHigherJetBound a hα hs χ x) :
+    (∀ (φ : BruhatCompactSupport Cℚ) (x : jets(χ) → H(a, hα, hs))
+        (f : jets(χ) → StrongDual ℂ H(a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
+      LinePolySep a χ := by
+  refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
+    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+  obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
+    (zero_le_one.trans hs.le)
+  exact linePolySep_of_blocks_bddAbove_line_sob_of_finite_high a hα hs χ hχ x f ⟨hb, hD⟩ hline
+    hs5 hs9 (hdef x f ⟨hb, hD⟩) (hjet x f ⟨hb, hD⟩) (rat_finite_angularTypes χ hχ)
+    (fun φ ↦ h φ x f ⟨hb, hD⟩)
+
+end LineCapHighRat
 
 end RiemannMasullo.Isolated
