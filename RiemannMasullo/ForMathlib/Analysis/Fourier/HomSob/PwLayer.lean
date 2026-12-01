@@ -61,6 +61,7 @@ def pwFunL (ps : List Piece) (t : ℝ) : ℝ := (ps.map fun P ↦ P.toFunL t).su
 /-- The derivative piece. -/
 def Piece.deriv (P : Piece) : Piece := ⟨P.a, P.b, qDeriv P.c⟩
 
+/-- `derivPieces` maps `Piece.deriv`. -/
 theorem derivPieces_eq (ps : List Piece) : derivPieces ps = ps.map Piece.deriv := rfl
 
 /-- The right derivative of a piece at any point. -/
@@ -144,9 +145,11 @@ theorem toFun_eventuallyEq_toFunL (P : Piece) (x : ℝ) : P.toFun =ᶠ[𝓝[<] x
 
 variable {ps : List Piece}
 
+/-- `pwFunL` of a cons is a sum. -/
 theorem pwFunL_cons (P : Piece) (ps : List Piece) (t : ℝ) :
     pwFunL (P :: ps) t = P.toFunL t + pwFunL ps t := by simp [pwFunL]
 
+/-- On the left of `x`, `pwFun` agrees with its left-continuous version. -/
 theorem pwFun_eventuallyEq_pwFunL (ps : List Piece) (x : ℝ) : pwFun ps =ᶠ[𝓝[<] x] pwFunL ps := by
   induction ps with
   | nil => exact Eventually.of_forall fun t ↦ by simp [pwFun, pwFunL]
@@ -154,6 +157,7 @@ theorem pwFun_eventuallyEq_pwFunL (ps : List Piece) (x : ℝ) : pwFun ps =ᶠ[�
     filter_upwards [toFun_eventuallyEq_toFunL P x, ih] with t h1 h2
     rw [pwFun_cons, pwFunL_cons, h1, h2]
 
+/-- The right derivative of `pwFun ps` is `pwFun (derivPieces ps)`, at every point. -/
 theorem hasDerivWithinAt_pwFun_Ici (ps : List Piece) (x : ℝ) :
     HasDerivWithinAt (pwFun ps) (pwFun (derivPieces ps) x) (Ici x) x := by
   induction ps with
@@ -165,6 +169,7 @@ theorem hasDerivWithinAt_pwFun_Ici (ps : List Piece) (x : ℝ) :
     rw [hf, derivPieces_eq, List.map_cons, pwFun_cons, ← derivPieces_eq]
     exact (hasDerivWithinAt_toFun_Ici P x).add ih
 
+/-- The left derivative of `pwFunL ps` is `pwFunL (derivPieces ps)`, at every point. -/
 theorem hasDerivWithinAt_pwFunL_Iic (ps : List Piece) (x : ℝ) :
     HasDerivWithinAt (pwFunL ps) (pwFunL (derivPieces ps) x) (Iic x) x := by
   induction ps with
@@ -266,11 +271,13 @@ theorem smoothB_spec {k : ℕ} (h : smoothB ps k = true) :
     at h
   exact ⟨h.1, fun e he j hj ↦ h.2 e he j (by omega)⟩
 
+/-- Converse of `smoothB_spec`. -/
 theorem smoothB_of_spec {k : ℕ} (h1 : ∀ P ∈ ps, P.a < P.b)
     (h2 : ∀ e ∈ endpoints ps, ∀ j ≤ k, jumpAt ps e.1 j = 0) : smoothB ps k = true := by
   simp only [smoothB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, List.mem_range]
   exact ⟨h1, fun e he j hj ↦ h2 e he j (by omega)⟩
 
+/-- The derivative pieces of a `C^{k+1}` list are `C^k`. -/
 theorem smoothB_derivPieces {k : ℕ} (h : smoothB ps (k + 1) = true) :
     smoothB (derivPieces ps) k = true := by
   obtain ⟨h1, h2⟩ := smoothB_spec h
@@ -283,6 +290,7 @@ theorem smoothB_derivPieces {k : ℕ} (h : smoothB ps (k + 1) = true) :
     rw [jumpAt_derivPieces]
     exact h2 e' he' (j + 1) (by omega)
 
+/-- `smoothB` is antitone in the order. -/
 theorem smoothB_mono {k l : ℕ} (hkl : l ≤ k) (h : smoothB ps k = true) : smoothB ps l = true := by
   obtain ⟨h1, h2⟩ := smoothB_spec h
   exact smoothB_of_spec h1 fun e he j hj ↦ h2 e he j (hj.trans hkl)
@@ -360,6 +368,7 @@ theorem contDiff_pwFun : ∀ (k : ℕ) (ps : List Piece), smoothB ps k = true �
 /-- The knots (endpoint positions) of a piece list, as real numbers. -/
 def knots (ps : List Piece) : List ℝ := (endpoints ps).map fun e ↦ (e.1 : ℝ)
 
+/-- The ends of a piece are knots. -/
 theorem mem_knots_of_mem {P : Piece} (hP : P ∈ ps) :
     (P.a : ℝ) ∈ knots ps ∧ (P.b : ℝ) ∈ knots ps := by
   constructor
@@ -376,6 +385,7 @@ theorem toFunL_eq_toFun_of_ne (P : Piece) {t : ℝ} (ha : (P.a : ℝ) ≠ t) (hb
   · rintro ⟨h1, h2⟩; exact ⟨h1.le, lt_of_le_of_ne h2 (Ne.symm hb)⟩
   · rintro ⟨h1, h2⟩; exact ⟨lt_of_le_of_ne h1 ha, h2.le⟩
 
+/-- Off the knots, `pwFunL` and `pwFun` agree. -/
 theorem pwFunL_eq_pwFun_of_not_mem {t : ℝ} (ht : t ∉ knots ps) : pwFunL ps t = pwFun ps t := by
   unfold pwFunL pwFun
   congr 1
@@ -383,6 +393,7 @@ theorem pwFunL_eq_pwFun_of_not_mem {t : ℝ} (ht : t ∉ knots ps) : pwFunL ps t
   have h := mem_knots_of_mem hP
   exact toFunL_eq_toFun_of_ne P (fun h' ↦ ht (h' ▸ h.1)) (fun h' ↦ ht (h' ▸ h.2))
 
+/-- The derivative pieces have the same knots. -/
 theorem knots_derivPieces (ps : List Piece) : knots (derivPieces ps) = knots ps := by
   rw [knots, endpoints_derivPieces, List.map_map]; rfl
 
@@ -477,12 +488,14 @@ theorem memLp_two_pwFunC (ps : List Piece) : MemLp (pwFunC ps) 2 := by
 
 /-! ## Values and iterated derivatives -/
 
+/-- `derivPiecesN (j+1) = derivPieces ∘ derivPiecesN j`. -/
 theorem derivPiecesN_succ' (j : ℕ) (ps : List Piece) :
     derivPiecesN (j + 1) ps = derivPieces (derivPiecesN j ps) := by
   induction j generalizing ps with
   | zero => rfl
   | succ j ih => exact ih (derivPieces ps)
 
+/-- The pieces of the `j`-th derivative, explicitly. -/
 theorem derivPiecesN_eq (j : ℕ) (ps : List Piece) :
     derivPiecesN j ps = ps.map fun P ↦ ⟨P.a, P.b, qDerivN j P.c⟩ := by
   induction j with
@@ -492,6 +505,7 @@ theorem derivPiecesN_eq (j : ℕ) (ps : List Piece) :
     refine List.map_congr_left fun P _ ↦ ?_
     simp [Piece.deriv, qDerivN_succ']
 
+/-- The `j`-th derivative pieces of a `C^k` list are `C^{k-j}`. -/
 theorem smoothB_derivPiecesN {k : ℕ} (j : ℕ) (hj : j ≤ k) (h : smoothB ps k = true) :
     smoothB (derivPiecesN j ps) (k - j) = true := by
   induction j with
@@ -549,6 +563,7 @@ def polyInnerQ (c d : List ℚ) (α β : ℚ) : ℚ :=
 def innerQ (ps qs : List Piece) : ℚ :=
   (ps.map fun P ↦ (qs.map fun Q ↦ polyInnerQ P.c Q.c (max P.a Q.a) (min P.b Q.b)).sum).sum
 
+/-- The product of two pieces is an indicator on the intersection of their intervals. -/
 theorem toFun_mul_toFun (P Q : Piece) (t : ℝ) :
     P.toFun t * Q.toFun t = (Ico ((max P.a Q.a : ℚ) : ℝ) ((min P.b Q.b : ℚ) : ℝ)).indicator
       (fun t ↦ rEval P.c t * rEval Q.c t) t := by
@@ -558,12 +573,14 @@ theorem toFun_mul_toFun (P Q : Piece) (t : ℝ) :
   simp only [indicator, mem_inter_iff]
   split_ifs <;> simp_all
 
+/-- The product of two pieces is integrable. -/
 theorem integrable_toFun_mul_toFun (P Q : Piece) : Integrable fun t ↦ P.toFun t * Q.toFun t := by
   simp_rw [toFun_mul_toFun]
   rw [integrable_indicator_iff measurableSet_Ico]
   exact ((continuous_rEval P.c).mul (continuous_rEval Q.c)).integrableOn_Icc.mono_set
     Ico_subset_Icc_self
 
+/-- The integral of the product of two pieces is `polyInnerQ`. -/
 theorem integral_toFun_mul_toFun (P Q : Piece) :
     ∫ t, P.toFun t * Q.toFun t =
       (polyInnerQ P.c Q.c (max P.a Q.a) (min P.b Q.b) : ℝ) := by
@@ -618,6 +635,128 @@ theorem integral_pwFun_mul_pwFun (ps qs : List Piece) :
   refine List.map_congr_left fun Q _ ↦ ?_
   rw [integral_toFun_mul_toFun]
   rfl
+
+/-! ## Primitives -/
+
+/-- Coefficients of `Σ c_i t^{i+1} / (i + n)` (auxiliary for `polyInt`). -/
+def polyIntAux : ℕ → List ℚ → List ℚ
+  | _, [] => []
+  | n, c :: cs => (c / n) :: polyIntAux (n + 1) cs
+
+/-- Coefficients of the primitive vanishing at `0`. -/
+def polyInt (c : List ℚ) : List ℚ := 0 :: polyIntAux 1 c
+
+/-- Coefficients of the primitive vanishing at `a`. -/
+def antiFrom (c : List ℚ) (a : ℚ) : List ℚ := (-qEval (polyInt c) a) :: polyIntAux 1 c
+
+/-- The largest right end of the pieces (`0` for the empty list). -/
+def maxB (ps : List Piece) : ℚ :=
+  ps.foldr (fun P m ↦ max P.b m) (match ps with | [] => 0 | P :: _ => P.b)
+
+/-- The primitive `t ↦ ∫_{-∞}^t u` as a piece list: on each piece `[a, b)` the primitive of its
+polynomial vanishing at `a`, and on `[b, M)` (`M = maxB ps`) the constant `∫_a^b P`. It is the
+primitive of `pwFun ps` on `(-∞, M)`, and it vanishes from `M` on, which is the primitive itself
+when `∫ u = 0`. -/
+def prim (ps : List Piece) : List Piece :=
+  ps.flatMap fun P ↦ ⟨P.a, P.b, antiFrom P.c P.a⟩ ::
+    if P.b < maxB ps then [⟨P.b, maxB ps, [qEval (polyInt P.c) P.b - qEval (polyInt P.c) P.a]⟩]
+    else []
+
+/-- The two-fold primitive `U₂ = prim (prim ps)`, as computable rational data. -/
+def prim2 (ps : List Piece) : List Piece := prim (prim ps)
+
+/-- Drop trailing zero coefficients. -/
+def trimZ : List ℚ → List ℚ
+  | [] => []
+  | c :: cs => if c = 0 ∧ trimZ cs = [] then [] else c :: trimZ cs
+
+/-- Normal form of a piece list: trailing zeros dropped and zero pieces removed. -/
+def normPw (ps : List Piece) : List Piece :=
+  (ps.map fun P ↦ (⟨P.a, P.b, trimZ P.c⟩ : Piece)).filter fun P ↦ !P.c.isEmpty
+
+/-- The check that the second derivative pieces of `X` are `ps` up to normal form. -/
+def secondDerivB (X ps : List Piece) : Bool :=
+  decide (normPw (derivPieces (derivPieces X)) = normPw ps)
+
+/-- Dropping trailing zeros does not change the polynomial. -/
+theorem rEval_trimZ (c : List ℚ) (t : ℝ) : rEval (trimZ c) t = rEval c t := by
+  induction c with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [trimZ]
+    split_ifs with h
+    · rw [rEval_nil, rEval_cons, ← ih, h.2, h.1]; simp
+    · rw [rEval_cons, rEval_cons, ih]
+
+/-- The normal form has the same function. -/
+theorem pwFun_normPw (ps : List Piece) : pwFun (normPw ps) = pwFun ps := by
+  funext t
+  induction ps with
+  | nil => rfl
+  | cons P ps ih =>
+    simp only [normPw, List.map_cons, List.filter_cons] at ih ⊢
+    rw [pwFun_cons]
+    split_ifs with h
+    · rw [pwFun_cons, ih]
+      congr 1
+      simp [Piece.toFun, rEval_trimZ]
+    · rw [ih]
+      have : trimZ P.c = [] := by simpa using h
+      have h0 : P.toFun t = 0 := by
+        simp only [Piece.toFun]
+        rw [← rEval_trimZ, this]
+        simp
+      rw [h0, zero_add]
+
+/-- **Two derivatives.** If `smoothB X 1 = true` and `secondDerivB X ps = true`, then
+`pwFun (derivPieces X)` is the derivative of `pwFun X` everywhere, and `pwFun ps` is the
+derivative of `pwFun (derivPieces X)` off the knots of `X`. -/
+theorem hasDerivAt_twice_of_check {X ps : List Piece} (hX : smoothB X 1 = true)
+    (hc : secondDerivB X ps = true) :
+    (∀ t, HasDerivAt (pwFun X) (pwFun (derivPieces X) t) t) ∧
+      ∀ t ∉ (knots X).toFinset, HasDerivAt (pwFun (derivPieces X)) (pwFun ps t) t := by
+  refine ⟨hasDerivAt_pwFun hX, fun t ht ↦ ?_⟩
+  have hc' : normPw (derivPieces (derivPieces X)) = normPw ps := of_decide_eq_true hc
+  have h := hasDerivAt_pwFun_of_not_mem_knots (ps := derivPieces X)
+    (by rw [knots_derivPieces]; exact ht)
+  rwa [← pwFun_normPw (derivPieces (derivPieces X)), hc', pwFun_normPw] at h
+
+/-- Under the check, the second derivative of `pwFun X` is `pwFun ps` off the knots. -/
+theorem deriv_deriv_pwFun_of_check {X ps : List Piece} (hX : smoothB X 1 = true)
+    (hc : secondDerivB X ps = true) {t : ℝ} (ht : t ∉ (knots X).toFinset) :
+    deriv (deriv (pwFun X)) t = pwFun ps t := by
+  obtain ⟨h1, h2⟩ := hasDerivAt_twice_of_check hX hc
+  have hd : deriv (pwFun X) = pwFun (derivPieces X) := funext fun x ↦ (h1 x).deriv
+  rw [hd, (h2 t ht).deriv]
+
+/-- The check that every piece lies in `[A, B]`. -/
+def insideB (ps : List Piece) (A B : ℚ) : Bool := ps.all fun P ↦ decide (A ≤ P.a ∧ P.b ≤ B)
+
+/-- The content of `insideB`. -/
+theorem insideB_spec {A B : ℚ} (h : insideB ps A B = true) : ∀ P ∈ ps, A ≤ P.a ∧ P.b ≤ B := by
+  simpa [insideB] using h
+
+/-! ## Tests on certificate data
+
+The test function `χ` (continuous, with vanishing moments of order `0` and `1`) of the first
+interval of `b1/cert_exact_K8.json` (`δ ∈ [0, 7/64]`), on
+`[-2, 0)`, `[0, 1)`, `[1, 2)`. Its exact `L²` norm is the value `L2_chi` of the certificate and
+`⟨Ψ₀, χ⟩` is its value `B`. -/
+
+/-- `χ` of the first interval of the certificate. -/
+def chiTest : List Piece :=
+  [⟨-2, 0, [42119/262144, 1260963/524288, 26019789/2097152, 34011675/1048576, 100598225/2097152, 10918593/262144, 352268301/16777216, 23821941/4194304, 85476105/134217728]⟩,
+   ⟨0, 1, [42119/262144, 6490459/2097152, -108058641/4194304, 11483005/131072, -21539315/131072, 1466215821/8388608, -1749795663/16777216, 546223821/16777216, -69504435/16777216]⟩,
+   ⟨1, 2, [24505/524288, 6729391/2097152, -108058641/4194304, 11483005/131072, -21539315/131072, 1466215821/8388608, -1749795663/16777216, 546223821/16777216, -69504435/16777216]⟩]
+
+example : smoothB chiTest 0 = true := by decide +kernel
+example : smoothB chiTest 1 = false := by decide +kernel
+example : momentQ chiTest 0 = 0 ∧ momentQ chiTest 1 = 0 := by decide +kernel
+example : smoothB (prim2 chiTest) 2 = true := by decide +kernel
+example : innerQ chiTest chiTest = 70981456241980247 / 841967521643888640 := by decide +kernel
+example : innerQ (psiPieces 0) chiTest = 359993 / 3145728 := by decide +kernel
+example : secondDerivB (prim2 chiTest) chiTest = true := by decide +kernel
+example : insideB (prim2 chiTest) (-2) 2 = true := by decide +kernel
 
 end HomSob
 end RiemannMasullo
