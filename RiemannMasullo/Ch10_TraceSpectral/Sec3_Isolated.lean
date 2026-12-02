@@ -9,6 +9,7 @@ import RiemannMasullo.Ch11_ShellStructure.Sec2a
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import RiemannMasullo.ForMathlib.Analysis.Distribution.SchwartzSpace.ModulatedBound
 import RiemannMasullo.Ch04_PeriodicSchauderBases.Sec5
+public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSepTypes
 
 /-! # The block series of Theorem 10.3.2.1(1): a sufficient majorant and a necessary separation
 
@@ -1421,6 +1422,98 @@ theorem spectralStripConvolution_compact_block_series_forces_polynomial_gaps (h�
   have hM := hC z w hwz hχzw (gramSpacing_N_pos a hs hα0 χ z) (gramSpacing_N_pos a hs hα0 χ w)
   simpa only [modulatedFourierMellin, relativeVerticalStrip, preimage_univ, indicator_univ,
     Complex.ofReal_zero, add_zero] using hM
+
+/-- The test `i log|g| · φ`. On the line its Mellin transform at a character is the derivative
+of that of `φ` (`gramSpacing_deriv_mellin`). It is the test of `bruhatCompactSupport_mul_logProfile`
+of `Ch09_HardySobolev/Sec3_AdjointSymbols` for the profile `t ↦ i t`. -/
+private def gramSpacing_logTest (φ : BruhatCompactSupport C𝔽) : BruhatCompactSupport C𝔽 :=
+  ⟨fun g ↦ (fun t : ℝ ↦ Complex.I * (t : ℂ)) (Real.log ((m𝔽 g).val : ℝ)) * φ.val g,
+    (mem_bruhatSmoothSubmodule_iff _).mpr fun p ↦
+      isBruhatContDiff_mul (isBruhatSmooth_logProfile m𝔽
+        (contDiff_const.mul Complex.ofRealCLM.contDiff) p)
+        ((mem_bruhatSmoothSubmodule_iff _).mp φ.property.1 p),
+    (show HasCompactSupport φ.val from φ.property.2).mul_left⟩
+
+/-- The derivative on the line of the Mellin transform of `φ` at the character `η` is the
+Mellin transform of the test `i log|g| · φ`. -/
+private theorem gramSpacing_deriv_mellin (η : PontryaginDual C𝔽) (φ : BruhatCompactSupport C𝔽)
+    (γ : ℝ) :
+    deriv (fun u : ℝ ↦ ∫ g : C𝔽, φ.val g * ideleClassNormTwist η ((u : ℂ) * Complex.I) g ∂μ𝔽) γ =
+      ∫ g : C𝔽, (gramSpacing_logTest φ).val g *
+        ideleClassNormTwist η ((γ : ℂ) * Complex.I) g ∂μ𝔽 := by
+  obtain ⟨hd, hq⟩ := spectralStripTest_mellin_iteratedDeriv η φ
+  let 𝓜 : ℂ → ℂ := fun w ↦ ∫ g : C𝔽, φ.val g * ideleClassNormTwist η w g ∂μ𝔽
+  have hD : HasDerivAt (fun u : ℝ ↦ 𝓜 ((u : ℂ) * Complex.I))
+      (deriv 𝓜 ((γ : ℂ) * Complex.I) * Complex.I) γ := by
+    have h2 : HasDerivAt (fun w : ℂ ↦ w * Complex.I) Complex.I (γ : ℂ) := by
+      simpa using (hasDerivAt_id (γ : ℂ)).mul_const Complex.I
+    exact ((hd ((γ : ℂ) * Complex.I)).hasDerivAt.comp (γ : ℂ) h2).comp_ofReal
+  change deriv (fun u : ℝ ↦ 𝓜 ((u : ℂ) * Complex.I)) γ = _
+  rw [hD.deriv, ← iteratedDeriv_one, hq 1, ← integral_mul_const]
+  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
+  change _ = Complex.I * ((logIdeleClassNorm F g : ℝ) : ℂ) * φ.val g * _
+  ring
+
+include hs in
+/-- Paper: Theorem 10.3.2.1(1), pp. 453–455. What the recorded gap
+`spectralStripConvolution_traceCauchy_compact_block_series` of `Sec3` (#7241), assumed for every
+test, forces at width zero, uniformly in the angular types: the named statement `LinePolySep a χ`
+of `Sec4b_LineSeparation` (#7406), over every number field. For every test `φ₀` there are `c > 0`
+and `N` with `|γ' - γ| ≥ c (1 + |γ| + heckeArchSize (χ ω))^(-N)` at any two distinct zeros
+`a + iγ`, `a + iγ'` of one angular type `ω` that `φ₀` sees.
+`spectralStripConvolution_compact_block_series_forces_polynomial_gaps` gives this one type at a
+time. Here the bound `‖M(z)‖ ≤ C |Im z - Im w|^β` of
+`spectralStripConvolution_compact_block_series_forces_line_holder` is applied to the test
+`i log|g| · φ`, whose Mellin transform on the line is the derivative of that of `φ`
+(`gramSpacing_deriv_mellin`). That is the spacing bound on the derivative, for every test, that
+`linePolySep_test_of_forall_spacing_of_basepoint` of `Sec4b_LineSepTypes` turns into
+`LinePolySep`.
+Reconstruction: The paper does not state this. It compares the gap of #7241 with the named
+statement S₁ of #7406. -/
+theorem spectralStripConvolution_compact_block_series_forces_linePolySep (hα0 : α = 0)
+    (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
+    (x : J(χ) → Q(a, hStrip(hα), hs₀(hs))) (Λ : J(χ) → StrongDual ℂ Q(a, hStrip(hα), hs₀(hs)))
+    (hb : IsSpectralMarkushevichBasis x Λ)
+    (hj : ∀ j, D (Λ j) = (spectralStripJet_memLp χ hα hs₀(hs) j).toLp (raw(χ, j)))
+    (h : ∀ φ : BruhatCompactSupport C𝔽,
+      ∀ U : compactOperator (RingHom.id ℂ) Q(a, hStrip(hα), hs₀(hs)) Q(a, hStrip(hα), hs₀(hs)),
+      Summable (fun z : Z(χ, α) ↦ ∑ m : Fin (N(χ, α, s, z)), Λ (jet(z, m))
+        (spectralConvolution (F := F) a hStrip(hα) hs₀(hs) φ (U.val (x (jet(z, m)))))))
+    : LinePolySep a χ := by
+  let β : ℝ := min 1 ((s - 1) / 4)
+  have hβpos : 0 < β := lt_min one_pos (by linarith)
+  have hβs : 2 * β < s - 1 := by
+    have : β ≤ (s - 1) / 4 := min_le_right _ _
+    linarith
+  have hsp : ∀ φ : BruhatCompactSupport C𝔽, ∃ C : ℝ, ∀ p p' : PontryaginDual C₁ × ℝ,
+      p'.1 = p.1 → p' ≠ p →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p.1))
+        (((a : ℝ) : ℂ) + ((p.2 : ℝ) : ℂ) * Complex.I) →
+      0 < meromorphicOrderAt (continuedCompletedHeckeL (χ p'.1))
+        (((a : ℝ) : ℂ) + ((p'.2 : ℝ) : ℂ) * Complex.I) → True →
+      ‖deriv (fun u : ℝ ↦ ∫ g : C𝔽, φ.val g * ideleClassNormTwist (χ p.1) ((u : ℂ) * Complex.I) g
+        ∂μ𝔽) p.2‖ ≤ C * |p'.2 - p.2| ^ β := by
+    intro φ
+    obtain ⟨C, -, hC⟩ := spectralStripConvolution_compact_block_series_forces_line_holder a hα hs
+      hα0 χ hχ x Λ hb hj (gramSpacing_logTest φ) (h _) hβpos.le (min_le_left _ _) hβs
+    refine ⟨C, fun p p' hsame hne hz hz' _ ↦ ?_⟩
+    have hmem : (0 : ℝ) ∈ Icc (-α) α := by simp [hα0]
+    let z : Z(χ, α) := ⟨(p.1, 0, p.2), hmem, by simpa using hz⟩
+    let w : Z(χ, α) := ⟨(p'.1, 0, p'.2), hmem, by simpa using hz'⟩
+    have hwz : w ≠ z := by
+      intro hwz
+      apply hne
+      have h1 := congrArg (fun q : Z(χ, α) ↦ q.val.1) hwz
+      have h2 := congrArg (fun q : Z(χ, α) ↦ q.val.2.2) hwz
+      exact Prod.ext h1 h2
+    have hM := hC z w hwz hsame (gramSpacing_N_pos a hs hα0 χ z) (gramSpacing_N_pos a hs hα0 χ w)
+    rw [gramSpacing_deriv_mellin, abs_sub_comm]
+    simpa only [modulatedFourierMellin, relativeVerticalStrip, preimage_univ, indicator_univ,
+      Complex.ofReal_zero, zero_add, z, w] using hM
+  intro φ₀
+  obtain ⟨c, hc, N, hN⟩ :=
+    linePolySep_test_of_forall_spacing_of_basepoint a hχ hβpos (fun _ _ ↦ True) hsp φ₀
+  exact ⟨c, hc, N, fun p p' h1 h2 h3 h4 h5 ↦ hN p p' h1 h2 h3 h4 trivial h5⟩
 
 end GramSpacing
 
