@@ -1520,8 +1520,7 @@ theorem spectralStripConvolution_compact_block_series_forces_linePolySep (hα0 :
 set_option maxHeartbeats 1000000 in
 include hs in
 /-- Paper: Theorem 10.3.2.1(1), pp. 453–455. The converse of
-`spectralStripConvolution_compact_block_series_forces_linePolySep` at every Sobolev order
-`s > 1` other than `2`:
+`spectralStripConvolution_compact_block_series_forces_linePolySep` at Sobolev order `s > 1`:
 polynomial separation of the zeros on the line (`LinePolySep a χ`, `Sec4b_LineSeparation`)
 gives the conclusion of the recorded gap `spectralStripConvolution_traceCauchy_compact_block_series`
 of `Sec3` (#7241) at width zero, for every test and after inserting any bounded operator, compact
@@ -1536,9 +1535,9 @@ The zero counts then sum the majorant (`lineFour_summable_of_decay`). The proof 
 localization of the lifts is needed.
 Reconstruction: The paper does not state this. It compares the gap of #7241 with the named
 statement S₁ of #7406; with `spectralStripConvolution_compact_block_series_forces_linePolySep`
-the two are equivalent at width zero and `s ≠ 2` for a basepoint choice trivial on the image of a
+the two are equivalent at width zero and `s > 1` for a basepoint choice trivial on the image of a
 norm section. -/
-theorem spectralStripConvolution_compact_block_series_of_linePolySep (hα0 : α = 0) (hs2 : s ≠ 2)
+theorem spectralStripConvolution_compact_block_series_of_linePolySep (hα0 : α = 0)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (τ : ℝ≥0ˣ →ₜ* C𝔽) (hτ : Function.RightInverse τ (ideleClassNorm F))
     (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1)
@@ -1575,8 +1574,7 @@ theorem spectralStripConvolution_compact_block_series_of_linePolySep (hα0 : α 
     linarith
   set P : ℕ := ⌈(s - 1) / 2⌉₊ with hP
   set n : ℕ := d + 4 + E * N₁ with hn
-  obtain ⟨Cb, hCb0, hCb⟩ := lineSob_lift_norm_sq_le a hα hStrip(hα) hs₀(hs)
-    (one_lt_sobM_add_two_mul_sobD_of_ne_two hs hs2) χ hχ x Λ ⟨hb, hj⟩
+  obtain ⟨Cb, hCb0, hCb⟩ := lineSob_lift_norm_sq_le a hα hStrip(hα) hs₀(hs) hs χ hχ x Λ ⟨hb, hj⟩
   obtain ⟨K₀, hK₀⟩ := hκdecay R n
   have hK₀0 : 0 ≤ K₀ := (mul_nonneg (pow_nonneg (by linarith [hκ0 (χ 1), norm_nonneg (0 : ℂ)]) _)
     (norm_nonneg _)).trans (hK₀ (χ 1) (hχτ 1) 0 (by simp; positivity))

@@ -10,12 +10,11 @@ import RiemannMasullo.Ch10_TraceSpectral.Sec4b_StripSpacing
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
-/-! # Polynomial separation of the zeros gives the geometric bound at width zero and every `s > 1`
-other than `2`
+/-! # Polynomial separation of the zeros gives the geometric bound at width zero and every `s > 2`
 
 Theorem 10.4.3.5(2), p. 472 (`Isolated.spectralStripGeometricKernel_blocks_bddAbove`), at width
-`α = 0` and every Sobolev order `s > 1` other than `2`: polynomial separation of the zeros on the
-line (`LinePolySep`) implies the conclusion of the open statement for every test and every
+`α = 0` and every Sobolev order `s > 2`: polynomial separation of the zeros on the line
+(`LinePolySep`) implies the conclusion of the open statement for every test and every
 Markushevich basis realizing the strip jets (`lineSob_blocks_bddAbove_of_linePolySep`). This is
 target (c) of the scope note of #7406; it contains the order-four theorem
 `lineFour_blocks_bddAbove_of_linePolySep` and the theorem `lineFrac_blocks_bddAbove_of_linePolySep`
@@ -485,13 +484,12 @@ theorem lineSob_jetIndex_data {a s : ℝ} (χ : PontryaginDual C₁ → Pontryag
   exact ⟨hb, by linarith⟩
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the frequency-side profiles at width zero, every order
-`s > 1` other than `2`). For an admissible profile `ψ` at order `s`, its inverse transform `U` is
-integrable, its transform is `ψ` again, and `∫ |U|² (1 + τ²)^{s/2} = (2π)⁻¹ fracEnergy (sobM s)
-(sobD s) ψ`.
-Reconstruction: The paper does not state this; it is `lintegral_weight_eq_fracEnergy`
-with `m = sobM s`, `δ = sobD s`, and Fourier inversion (`lineFrac_angularInvFourier_facts` at every
+`s > 1`). For an admissible profile `ψ` at order `s`, its inverse transform `U` is integrable, its
+transform is `ψ` again, and `∫ |U|² (1 + τ²)^{s/2} = (2π)⁻¹ fracEnergy (sobM s) (sobD s) ψ`.
+Reconstruction: The paper does not state this; it is `lintegral_weight_eq_fracEnergy` with
+`m = sobM s`, `δ = sobD s`, and Fourier inversion (`lineFrac_angularInvFourier_facts` at every
 order). -/
-theorem lineSob_angularInvFourier_facts {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s) {ψ : ℝ → ℂ}
+theorem lineSob_angularInvFourier_facts {s : ℝ} (hs1 : 1 < s) {ψ : ℝ → ℂ}
     (hψ : FracAdmissible (sobM s) (sobD s) ψ) :
     Measurable (angularInvFourier ψ) ∧ Integrable (angularInvFourier ψ) ∧
     (∀ t : ℝ, ∫ τ, angularInvFourier ψ τ * Complex.exp (↑(t * τ) * Complex.I) = ψ t) ∧
@@ -502,16 +500,13 @@ theorem lineSob_angularInvFourier_facts {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 
   have hψc : Continuous ψ := hc.continuous
   have hψi : Integrable ψ := by simpa using hi 0 (Nat.zero_le _)
   have hU : Measurable (angularInvFourier ψ) := measurable_angularInvFourier hψc.measurable
-  have hG := lintegral_weight_eq_fracEnergy
-    (sobD_nonneg (by linarith [one_lt_of_one_lt_sobM_add_two_mul_sobD hs2])) (sobD_lt_one s) hc hi
-    hl
+  have hG := lintegral_weight_eq_fracEnergy (sobD_nonneg (by linarith)) (sobD_lt_one s) hc hi hl
   rw [sobM_add_sobD] at hG
   have hw : ∫⁻ τ, ENNReal.ofReal ((1 + τ ^ 2) ^ (s / 2)) * ‖angularInvFourier ψ τ‖ₑ ^ 2 < ⊤ := by
     rw [hG]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hE.lt_top
   have hUi : Integrable (angularInvFourier ψ) :=
-    integrable_of_lintegral_weight_lt_top (σ := s / 2)
-      (by linarith [one_lt_of_one_lt_sobM_add_two_mul_sobD hs2]) hU hw
+    integrable_of_lintegral_weight_lt_top (σ := s / 2) (by linarith) hU hw
   have hpt (τ : ℝ) : ENNReal.ofReal (‖angularInvFourier ψ τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2)) =
       ENNReal.ofReal ((1 + τ ^ 2) ^ (s / 2)) * ‖angularInvFourier ψ τ‖ₑ ^ 2 := by
     rw [mul_comm, ENNReal.ofReal_mul (by positivity), ofReal_norm_sq_eq_enorm_sq]
@@ -529,14 +524,14 @@ theorem lineSob_angularInvFourier_facts {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 
 
 /-- The log-line profile of an admissible function is measurable, and its weighted square is
 integrable with integral `c⁻² (2π)⁻¹ fracEnergy ψ`. -/
-private theorem lineSob_logProfile_facts {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s) {ψ : ℝ → ℂ}
+private theorem lineSob_logProfile_facts {s : ℝ} (hs1 : 1 < s) {ψ : ℝ → ℂ}
     (hψ : FracAdmissible (sobM s) (sobD s) ψ) :
     Measurable (lineFourLogProfile F ψ) ∧
     Integrable (fun τ ↦ ‖lineFourLogProfile F ψ τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ) ∧
     ∫ τ, ‖lineFourLogProfile F ψ τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ =
       ((lineTwoScalar F : ℝ)⁻¹) ^ 2 *
         ((2 * Real.pi)⁻¹ * (fracEnergy (sobM s) (sobD s) ψ).toReal) := by
-  obtain ⟨hm, -, -, hwi, hw⟩ := lineSob_angularInvFourier_facts hs2 hψ
+  obtain ⟨hm, -, -, hwi, hw⟩ := lineSob_angularInvFourier_facts hs1 hψ
   have hpt (τ : ℝ) : ‖lineFourLogProfile F ψ τ‖ ^ 2 * intervalSobolevDensity (-0) 0 s τ =
       ((lineTwoScalar F : ℝ)⁻¹) ^ 2 *
         (‖angularInvFourier ψ τ‖ ^ 2 * (1 + τ ^ 2) ^ (s / 2)) := by
@@ -549,45 +544,42 @@ private theorem lineSob_logProfile_facts {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2
   · simp_rw [hpt]
     rw [integral_const_mul, hw]
 
-/-- Paper: Theorem 10.4.3.5(2), p. 472 (profile vectors at width zero, every order `s > 1` other
-than `2`). Every admissible function is the profile of a vector of `W(s)`, for every character.
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (profile vectors at width zero, every order `s > 1`).
+Every admissible function is the profile of a vector of `W(s)`, for every character.
 Reconstruction: The paper does not state this; `stripVec` with the facts of
 `lineSob_angularInvFourier_facts`. -/
-theorem lineSob_exists_profile {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
-    (η : PontryaginDual C𝔽) {ψ : ℝ → ℂ}
+theorem lineSob_exists_profile {s : ℝ} (hs1 : 1 < s) (η : PontryaginDual C𝔽) {ψ : ℝ → ℂ}
     (hψ : FracAdmissible (sobM s) (sobD s) ψ) : ∃ v : W(s), LineSobHasProfile s η v ψ := by
-  obtain ⟨hm, hi, -⟩ := lineSob_logProfile_facts (F := F) hs2 hψ
+  obtain ⟨hm, hi, -⟩ := lineSob_logProfile_facts (F := F) hs1 hψ
   exact ⟨stripVec (α := 0) η (lineFourLogProfile F ψ) hm hi, stripVec_ae η _ hm hi⟩
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (chunk B0 of #7406, the norm at width zero and every
-order `s > 1` other than `2`). The squared norm of a vector with admissible profile `ψ` is
+order `s > 1`). The squared norm of a vector with admissible profile `ψ` is
 `(2π c)⁻¹ fracEnergy (sobM s) (sobD s) ψ` (`lineSob_norm_sq` and
 `lintegral_weight_eq_fracEnergy`).
 Reconstruction: The paper does not state this; it is the Gagliardo form of the Sobolev norm on
 the frequency line, `lineFrac_profile_norm_sq` at every order. -/
-theorem lineSob_profile_norm_sq {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
-    {η : PontryaginDual C𝔽} {v : W(s)}
+theorem lineSob_profile_norm_sq {s : ℝ} (hs1 : 1 < s) {η : PontryaginDual C𝔽} {v : W(s)}
     {ψ : ℝ → ℂ} (hψ : FracAdmissible (sobM s) (sobD s) ψ) (hv : LineSobHasProfile s η v ψ) :
     ‖v‖ ^ 2 = (2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ *
       (fracEnergy (sobM s) (sobD s) ψ).toReal := by
-  obtain ⟨hm, -, hI⟩ := lineSob_logProfile_facts (F := F) hs2 hψ
+  obtain ⟨hm, -, hI⟩ := lineSob_logProfile_facts (F := F) hs1 hψ
   rw [lineSob_norm_sq s v (fun y ↦ star (η y : ℂ)) (fun y ↦ by simp) _ hm hv]
   simp_rw [← lineSob_density]
   rw [hI]
   have hc : (lineTwoScalar F : ℝ) ≠ 0 := lineTwoScalar_pos.ne'
   field_simp
 
-/-- Paper: Theorem 10.4.3.5(2), p. 472 (the jets on the line, every order `s > 1` other than `2`).
-The pairing of a vector with admissible profile `ψ` with the jet of order `k` of its character at
-`t`, `2k + 1 < s`, is `(-i)^k ψ^(k)(t)`.
+/-- Paper: Theorem 10.4.3.5(2), p. 472 (the jets on the line, every order `s > 1`). The pairing
+of a vector with admissible profile `ψ` with the jet of order `k` of its character at `t`,
+`2k + 1 < s`, is `(-i)^k ψ^(k)(t)`.
 Reconstruction: The paper does not state this; `lineFour_jet_pairing`,
 `angularInvFourier_iteratedDeriv` and Fourier inversion for `ψ^(k)`. -/
-theorem lineSob_profile_jet {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
-    {η : PontryaginDual C𝔽} {v : W(s)}
+theorem lineSob_profile_jet {s : ℝ} (hs1 : 1 < s) {η : PontryaginDual C𝔽} {v : W(s)}
     {ψ : ℝ → ℂ} (hψ : FracAdmissible (sobM s) (sobD s) ψ) (hv : LineSobHasProfile s η v ψ)
     (t : ℝ) {k : ℕ} (hk : 2 * (k : ℝ) + 1 < s) :
     ∫ y, v y * spectralZeroJet η 0 t k y ∂μ𝔽 = (-Complex.I) ^ k * iteratedDeriv k ψ t := by
-  obtain ⟨hm, -, -, hwi, -⟩ := lineSob_angularInvFourier_facts hs2 hψ
+  obtain ⟨hm, -, -, hwi, -⟩ := lineSob_angularInvFourier_facts hs1 hψ
   have hkm : k ≤ sobM s := le_sobM_of_two_mul_add_one_lt hk
   have hder := angularInvFourier_iteratedDeriv hψ.1 hψ.2.1 k hkm
   have hck : Continuous (iteratedDeriv k ψ) :=
@@ -633,13 +625,12 @@ theorem lineSob_profile_jet {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
 
 open Classical in
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the coordinates of a profile vector at width zero and
-every order `s > 1` other than `2`). The coordinate of a vector with admissible profile `ψ` for `χ
-ω` at a jet of type `ω` and order `k` is `(-i)^k ψ^(k)` at the ordinate, and at a jet of another
-type it is zero.
+every order `s > 1`). The coordinate of a vector with admissible profile `ψ` for `χ ω` at a jet of
+type `ω` and order `k` is `(-i)^k ψ^(k)` at the ordinate, and at a jet of another type it is zero.
 Reconstruction: The paper does not state this; `stripSpacing_functional_apply` and
 `lineSob_profile_jet` (`lineFrac_coord` at every order). -/
 theorem lineSob_coord (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0)
-    (hs : (0 : ℝ) ≤ s) (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+    (hs : (0 : ℝ) ≤ s) (hs1 : 1 < s)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (f : SpectralStripJetIndex χ a 0 s → StrongDual ℂ (spectralSobolevQuotient F a hI hs))
     (hf : ∀ j, spectralSobolevDualEmbedding F a hI hs (f j) =
@@ -653,7 +644,7 @@ theorem lineSob_coord (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
   rw [stripSpacing_functional_apply a hα hI hs χ l (f l) (hf l) v, hl0]
   split_ifs with hω
   · rw [hω]
-    exact lineSob_profile_jet hs2 hψ hv _ hlk
+    exact lineSob_profile_jet hs1 hψ hv _ hlk
   · obtain ⟨k, hk⟩ := lineMid_exists_ne χ hχ hω
     exact lineSob_profile_jet_other hv k (Ne.symm hk) _ _
 
@@ -663,8 +654,8 @@ theorem lineSob_coord (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
 Reconstruction: The paper does not state this; `besselKernel_fracAdmissible` with
 `1 < m + 2δ`, and `angularInvFourier_besselInterp` (`lineFrac_besselInterp_hasProfile` at every
 order). -/
-theorem lineSob_besselInterp_hasProfile {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s) (η :
-    PontryaginDual C𝔽)
+theorem lineSob_besselInterp_hasProfile {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+    (η : PontryaginDual C𝔽)
     (T : Finset ℝ) (c : ℝ → ℂ) {v : W(s)}
     (hv : (v : C𝔽 → ℂ) =ᵐ[μ𝔽] fun y ↦ star (η y : ℂ) * lineSobProfile s T c (L y)) :
     FracAdmissible (sobM s) (sobD s)
@@ -696,10 +687,10 @@ theorem lineSob_besselInterp_hasProfile {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 
 
 open Classical in
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (chunk B1 of the backward direction of #7406, every order
-`s > 1` other than `2`). At width zero and order `s > 1` other than `2`, let `j` be a jet of type
-`ω` and order `p` at the ordinate `γ`, multiple zeros included, and let `0 < h ≤ 1` be at most the
-distance from `γ` to every other ordinate of a jet of type `ω`. Then the isometric lift `S_a x_j`
-has squared norm at most `C / h^{s-1}`, with `C` independent of `j` and `h`. The vector with profile
+`s > 1`). At width zero and order `s > 1`, let `j` be a jet of type `ω` and order `p` at the
+ordinate `γ`, multiple zeros included, and let `0 < h ≤ 1` be at most the distance from `γ` to
+every other ordinate of a jet of type `ω`. Then the isometric lift `S_a x_j` has squared norm at
+most `C / h^{s-1}`, with `C` independent of `j` and `h`. The vector with profile
 `ξ ↦ h^p g_p((ξ - γ)/h)`, `g_p(x) = (ix)^p/p! β(x)` for a fixed bump `β`, has the coordinates of
 `x_j`: at the ordinate its derivatives of order `k ≠ p` vanish and `(-i)^p` times that of order
 `p` is one, and it vanishes near the other ordinates. Its squared norm is `(2π c)⁻¹` times its
@@ -708,7 +699,7 @@ Reconstruction: The paper gives no estimate for the geometric component (p. 472)
 bump competitor of the scope note for #7406 (chunk C4), `lineFour_lift_norm_sq_le` at every
 order. -/
 theorem lineSob_lift_norm_sq_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0)
-    (hs : (0 : ℝ) ≤ s) (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+    (hs : (0 : ℝ) ≤ s) (hs1 : 1 < s)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (x : SpectralStripJetIndex χ a 0 s → spectralSobolevQuotient F a hI hs)
     (f : SpectralStripJetIndex χ a 0 s → StrongDual ℂ (spectralSobolevQuotient F a hI hs))
@@ -744,7 +735,7 @@ theorem lineSob_lift_norm_sq_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI 
   have hpm : p ≤ sobM s := le_sobM_of_two_mul_add_one_lt hjk
   set ψ : ℝ → ℂ := fun ξ ↦ ((h : ℂ) ^ p) * g p ((ξ - γ) / h) with hψ
   obtain ⟨had, hen⟩ := hD p ((h : ℂ) ^ p) h γ hh hh1
-  obtain ⟨v, hv⟩ := lineSob_exists_profile hs2 (χ ω) had
+  obtain ⟨v, hv⟩ := lineSob_exists_profile hs1 (χ ω) had
   -- The derivatives of the competitor.
   have hψk (k : ℕ) (ξ : ℝ) : iteratedDeriv k ψ ξ =
       (h : ℂ) ^ p * ((h⁻¹ ^ k : ℝ) : ℂ) * iteratedDeriv k (g p) ((ξ - γ) / h) :=
@@ -772,7 +763,7 @@ theorem lineSob_lift_norm_sq_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI 
   -- Its coordinates are those of `x j`.
   have hq : (globalThetaSobolev F a hI hs).mkQ v = x j := by
     refine lineMid_eq_of_coords x f hb.1 fun l ↦ ?_
-    rw [lineSob_coord a hα hI hs hs2 χ hχ f hb.2 l had hv]
+    rw [lineSob_coord a hα hI hs hs1 χ hχ f hb.2 l had hv]
     obtain ⟨hl0, -⟩ := lineSob_jetIndex_data χ l
     by_cases hlj : l = j
     · rw [hlj, hb.1.1, ite_eq_left rfl, hat, ite_eq_left rfl]
@@ -795,7 +786,7 @@ theorem lineSob_lift_norm_sq_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI 
   calc ‖((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val‖ ^ 2 ≤ ‖v‖ ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hle 2
     _ = (2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ *
-          (fracEnergy (sobM s) (sobD s) ψ).toReal := lineSob_profile_norm_sq hs2 had hv
+          (fracEnergy (sobM s) (sobD s) ψ).toReal := lineSob_profile_norm_sq hs1 had hv
     _ ≤ (2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ *
           (‖(h : ℂ) ^ p‖ ^ 2 * D p * h ^ (1 - 2 * ((sobM s : ℝ) + sobD s))) := by gcongr
     _ ≤ (2 * Real.pi * (lineTwoScalar F : ℝ))⁻¹ *
@@ -896,15 +887,15 @@ private theorem lineSob_jets_vanish_of_orthogonal {s : ℝ} (hs1 : 1 < s) (η : 
     exact (mul_eq_zero.mp hD).resolve_left Complex.I_ne_zero
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (chunk C5 of the backward direction of #7406). At width
-zero and order `s > 1` other than `2`, the isometric lift of a basis vector of type `ω` lies in the
-closed span of the Riesz vectors of order zero of `χ ω` at all real ordinates. Its projection onto
-that subspace has the same coordinates (the jets of every retained order of the type `ω` vanish on
-the orthogonal complement, by `lineSob_jets_vanish_of_orthogonal`; those of the other types vanish
+zero and order `s > 1`, the isometric lift of a basis vector of type `ω` lies in the closed span
+of the Riesz vectors of order zero of `χ ω` at all real ordinates. Its projection onto that
+subspace has the same coordinates (the jets of every retained order of the type `ω` vanish on the
+orthogonal complement, by `lineSob_jets_vanish_of_orthogonal`; those of the other types vanish
 on the subspace), so it differs from the lift by a vector of the theta subspace, orthogonal to
 the lift.
 Reconstruction: The paper does not state this; `lineFour_lift_mem_closure` at every order. -/
 theorem lineSob_lift_mem_closure (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0)
-    (hs : (0 : ℝ) ≤ s) (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+    (hs : (0 : ℝ) ≤ s) (hs1 : 1 < s)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (x : SpectralStripJetIndex χ a 0 s → spectralSobolevQuotient F a hI hs)
     (f : SpectralStripJetIndex χ a 0 s → StrongDual ℂ (spectralSobolevQuotient F a hI hs))
@@ -913,11 +904,10 @@ theorem lineSob_lift_mem_closure (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI
         (spectralZeroJet (χ j.val.1) j.val.2.1 j.val.2.2.1 j.val.2.2.2))
     (j : SpectralStripJetIndex χ a 0 s) :
     ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val ∈
-      (Submodule.span ℂ (Set.range (lineSobRiesz (one_lt_of_one_lt_sobM_add_two_mul_sobD hs2)
-        (χ j.val.1)))
+      (Submodule.span ℂ (Set.range (lineSobRiesz (by linarith : (1 : ℝ) < s) (χ j.val.1)))
         ).topologicalClosure := by
   classical
-  have hs1 : (1 : ℝ) < s := one_lt_of_one_lt_sobM_add_two_mul_sobD hs2
+  have hs1 : (1 : ℝ) < s := by linarith
   set R := lineSobRiesz (F := F) hs1 (χ j.val.1) with hR
   set K := (Submodule.span ℂ (Set.range R)).topologicalClosure with hK
   have : CompleteSpace K := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
@@ -1012,7 +1002,7 @@ coordinates of `v_n` at the jets of orders `≤ k` at the same zero (which are r
 coefficients the derivatives of `μ` there; those coordinates converge to the coordinates of `x_j`,
 which vanish except at `j`, where the derivatives of `μ` vanish. -/
 private theorem lineSob_inner_tendsto (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0)
-    (hs : (0 : ℝ) ≤ s) (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+    (hs : (0 : ℝ) ≤ s) (hs1 : 1 < s)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (x : SpectralStripJetIndex χ a 0 s → spectralSobolevQuotient F a hI hs)
     (f : SpectralStripJetIndex χ a 0 s → StrongDual ℂ (spectralSobolevQuotient F a hI hs))
@@ -1067,8 +1057,8 @@ private theorem lineSob_inner_tendsto (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0
       (lineSob_profile_sub (hintμ n) (hintμ k) (hw n) (hw k))
     have hd := lineFrac_admissible_sub (hψ n) (hψ k)
     have hmd := fracAdmissible_mul hδ0 hδ1 hμC hμB hd
-    have e1 := lineSob_profile_norm_sq hs2 hd hdv
-    have e2 := lineSob_profile_norm_sq hs2 hmd hdw
+    have e1 := lineSob_profile_norm_sq hs1 hd hdv
+    have e2 := lineSob_profile_norm_sq hs1 hmd hdw
     have hE := hmul hd
     have h2 : ‖w n - w k‖ ^ 2 ≤ (Lc * ‖v n - v k‖) ^ 2 := by
       rw [e2, mul_pow, hLc, Real.sq_sqrt (by positivity), e1]
@@ -1112,7 +1102,7 @@ private theorem lineSob_inner_tendsto (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0
     · have heq (n : ℕ) : f l (N.mkQ (w n)) = ∑ i ∈ Finset.range (k + 1),
           ((-Complex.I) ^ k * (k.choose i : ℂ) * iteratedDeriv i μ γ' * Complex.I ^ (k - i)) *
             ((-Complex.I) ^ (k - i) * iteratedDeriv (k - i) (ψ n) γ') := by
-        rw [lineSob_coord a hα hI hs hs2 χ hχ f hb.2 l (hadm n) (hw n), ite_eq_left hl,
+        rw [lineSob_coord a hα hI hs hs1 χ hχ f hb.2 l (hadm n) (hw n), ite_eq_left hl,
           iteratedDeriv_fun_mul ((hμC.of_le (by exact_mod_cast (by omega : k ≤ sobM s + 1)))
             |>.contDiffAt) (((hψ n).1.of_le (by exact_mod_cast hkm)).contDiffAt),
           Finset.mul_sum]
@@ -1134,7 +1124,7 @@ private theorem lineSob_inner_tendsto (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0
       have hl'4 : l'.val.2.2.2 = k - i := by rw [hl']
       have hc (n : ℕ) : (-Complex.I) ^ (k - i) * iteratedDeriv (k - i) (ψ n) γ' =
           f l' (N.mkQ (v n)) := by
-        rw [lineSob_coord a hα hI hs hs2 χ hχ f hb.2 l' (hψ n) (hprof n), ite_eq_left hl'1,
+        rw [lineSob_coord a hα hI hs hs1 χ hχ f hb.2 l' (hψ n) (hprof n), ite_eq_left hl'1,
           hl'3, hl'4]
       simp_rw [hc]
       have hlim := (hvl l').const_mul
@@ -1148,7 +1138,7 @@ private theorem lineSob_inner_tendsto (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0
         · rw [hb.1.2.1 j l' (Ne.symm hlj), mul_zero]
       rwa [h0] at hlim
     · have heq (n : ℕ) : f l (N.mkQ (w n)) = 0 := by
-        rw [lineSob_coord a hα hI hs hs2 χ hχ f hb.2 l (hadm n) (hw n), ite_eq_right hl]
+        rw [lineSob_coord a hα hI hs hs1 χ hχ f hb.2 l (hadm n) (hw n), ite_eq_right hl]
       simp_rw [heq]
       exact tendsto_const_nhds
   have hcoordlim (l : SpectralStripJetIndex χ a 0 s) : f l (N.mkQ wl) = 0 :=
@@ -1162,7 +1152,7 @@ private theorem lineSob_inner_tendsto (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0
 
 /-- The cut-off defect at every order: if `v` has profile `ψ` and `w` has profile `(1 - e) ψ`,
 then `fracEnergy ψ ≤ fracEnergy (e ψ) + 2 (2π c) |⟪v, w⟫|`. -/
-private theorem lineSob_energy_le_cutoff {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+private theorem lineSob_energy_le_cutoff {s : ℝ} (hs1 : 1 < s)
     {η : PontryaginDual C𝔽} {v w : W(s)} {ψ e : ℝ → ℂ}
     (hψ : FracAdmissible (sobM s) (sobD s) ψ)
     (h1 : FracAdmissible (sobM s) (sobD s) (fun ξ ↦ (1 - e ξ) * ψ ξ))
@@ -1174,8 +1164,8 @@ private theorem lineSob_energy_le_cutoff {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2
   have hd := lineSob_profile_congr (fun ξ ↦ by ring : ∀ ξ, ψ ξ - (1 - e ξ) * ψ ξ = e ξ * ψ ξ)
     (lineSob_profile_sub (by simpa using hψ.2.1 0 (Nat.zero_le _))
       (by simpa using h1.2.1 0 (Nat.zero_le _)) hv hw)
-  have n1 := lineSob_profile_norm_sq hs2 hψ hv
-  have n3 := lineSob_profile_norm_sq hs2 h2 hd
+  have n1 := lineSob_profile_norm_sq hs1 hψ hv
+  have n3 := lineSob_profile_norm_sq hs1 h2 hd
   have hsq : ‖v - w‖ ^ 2 = ‖v‖ ^ 2 - 2 * RCLike.re ⟪v, w⟫_ℂ + ‖w‖ ^ 2 := norm_sub_sq v w
   have hre : RCLike.re ⟪v, w⟫_ℂ ≤ ‖⟪v, w⟫_ℂ‖ := RCLike.re_le_norm _
   have hκ : 0 < 2 * Real.pi * (lineTwoScalar F : ℝ) := by positivity
@@ -1195,7 +1185,7 @@ private theorem lineSob_energy_le_cutoff {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2
 lifts at width zero and every order). The vector `u` is localized at `γ` with rate `θ` for `η`:
 it is approximated, to every precision `ε`, by vectors with admissible profiles whose energy at
 distance `k ≤ K` from `γ` is at most `θ^k` times their energy, up to `ε` (`LineFracLocalized` at
-every order `s > 1` other than `2`).
+every order `s > 2`).
 Reconstruction: The paper does not use this; it is the localization hypothesis of the backward
 direction of #7406 (scope note, chunk B2), with the Gagliardo form of the norm of order `s`. -/
 def LineSobLocalized (s : ℝ) (η : PontryaginDual C𝔽) (u : W(s)) (γ θ : ℝ) : Prop :=
@@ -1205,8 +1195,8 @@ def LineSobLocalized (s : ℝ) (η : PontryaginDual C𝔽) (u : W(s)) (γ θ : �
       θ ^ k * (fracEnergy (sobM s) (sobD s) ψ).toReal + ε
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (chunk B2 of the backward direction of #7406,
-localization, at every order `s > 1` other than `2`). At width zero and order `s > 1` other than `2`
-there is one rate `θ ∈ (0, 1)`, independent of the configuration of the zeros, such that the
+localization, at every order `s > 1` other than `2`). At width zero and order `s > 1` other than
+`2` there is one rate `θ ∈ (0, 1)`, independent of the configuration of the zeros, such that the
 isometric lift `S_a x_j` of every basis vector, of every jet order and at zeros of every
 multiplicity, is localized at the ordinate of `j` with rate `θ`. The lift lies in the closed span of
 the Riesz vectors of order zero of its type (`lineSob_lift_mem_closure`), so it is a limit of Bessel
@@ -1232,6 +1222,7 @@ theorem lineSob_localized (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 
       LineSobLocalized s (χ j.val.1)
         ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val j.val.2.2.1 θ := by
   classical
+  have hs1 : (1 : ℝ) < s := one_lt_of_one_lt_sobM_add_two_mul_sobD hs2
   have hδ0 : 0 ≤ sobD s := sobD_nonneg (by linarith)
   have hδ1 : sobD s < 1 := sobD_lt_one s
   obtain ⟨Bc, hBc, hcut⟩ := lineSob_cutoff (sobM s)
@@ -1244,14 +1235,13 @@ theorem lineSob_localized (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 
   set γ := j.val.2.2.1 with hγ
   set u := ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val with hu
   -- Approximants from the closed span of the Riesz vectors.
-  have hmem := lineSob_lift_mem_closure a hα hI hs hs2 χ hχ x f hb j
+  have hmem := lineSob_lift_mem_closure a hα hI hs hs1 χ hχ x f hb j
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hmem
   obtain ⟨v, hvmem, hvlim⟩ := mem_closure_iff_seq_limit.mp hmem
   have hrep (n : ℕ) : ∃ ψ, FracAdmissible (sobM s) (sobD s) ψ ∧
       LineSobHasProfile s (χ j.val.1) (v n) ψ := by
     obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (hvmem n)
-    have hae := lineSobRiesz_sum_ae (F := F) (one_lt_of_one_lt_sobM_add_two_mul_sobD hs2)
-      (χ j.val.1) c.support c
+    have hae := lineSobRiesz_sum_ae (F := F) (by linarith : (1 : ℝ) < s) (χ j.val.1) c.support c
     obtain ⟨hadm, hprof⟩ := lineSob_besselInterp_hasProfile hs2 (χ j.val.1) c.support c hae
     refine ⟨_, hadm, ?_⟩
     rw [← hc]
@@ -1270,7 +1260,7 @@ theorem lineSob_localized (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 
     fracAdmissible_mul hδ0 hδ1 (hηC R) (hηB R) (hψ n)
   have hwex (R n : ℕ) : ∃ w : W(s),
       LineSobHasProfile s (χ j.val.1) w (fun ξ ↦ (1 - η R ξ) * ψ n ξ) :=
-    lineSob_exists_profile hs2 _ (hadm1 R n)
+    lineSob_exists_profile hs1 _ (hadm1 R n)
   choose w hw using hwex
   -- The defects tend to zero.
   set d : ℕ → ℕ → ℝ := fun R n ↦
@@ -1284,7 +1274,7 @@ theorem lineSob_localized (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 
       filter_upwards [Metric.ball_mem_nhds γ (by norm_num : (0 : ℝ) < 1 / 4)] with ξ hξ
       rw [Metric.mem_ball, Real.dist_eq] at hξ
       rw [hin R ξ (by have := (Nat.cast_nonneg R : (0 : ℝ) ≤ R); linarith), sub_self]
-    have hlim := lineSob_inner_tendsto a hα hI hs hs2 χ hχ x f hb j hvlim hψ hprof
+    have hlim := lineSob_inner_tendsto a hα hI hs hs1 χ hχ x f hb j hvlim hψ hprof
       (h1ηC R) (h1ηB R) hm0 (hw R)
     have h2 := hlim.norm.const_mul (2 * (2 * Real.pi * (lineTwoScalar F : ℝ)))
     simpa [hd] using h2
@@ -1318,7 +1308,7 @@ theorem lineSob_localized (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 
     by_cases hR : R < K
     · simp only [hdd, hR, ↓reduceIte]
       have hG := hhole γ R (hηC R) (hηB R) (hin' R) (hout' R) (hψ n)
-      have hdef := lineSob_energy_le_cutoff hs2 (hψ n) (hadm1 R n) (hadm2 R n) (hprof n)
+      have hdef := lineSob_energy_le_cutoff hs1 (hψ n) (hadm1 R n) (hadm2 R n) (hprof n)
         (hw R n)
       have hcomb : fracEnergy (sobM s) (sobD s) (fun ξ ↦ η R ξ * ψ n ξ) +
           fracTail (sobM s) (sobD s) (ψ n) γ ((R : ℝ) + 1) ≤
@@ -1375,19 +1365,17 @@ local notation "L" => logIdeleClassNorm F
 local notation "W(" s ")" => CompactIntervalSobolev μ𝔽 (logIdeleClassNorm F) (-0) 0 s
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the output of a profile vector at width zero, every order
-`s > 1` other than `2`). If `v` has the admissible profile `ψ` for `η`, then `A(φ) v - M_z v` has
-the profile `(M - M_z) ψ`, where `M = lineMellin η φ` is the Mellin transform of the test on the
-line.
-Reconstruction: The paper does not state this; it is `outputProfile_fourier_of_integrable`
-read through Fourier inversion (`lineFrac_output_profile` at every order). -/
-theorem lineSob_output_profile {s : ℝ} (hI : (-0 : ℝ) ≤ 0) (hs : (0 : ℝ) ≤ s)
-    (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+`s > 1`). If `v` has the admissible profile `ψ` for `η`, then `A(φ) v - M_z v` has the profile
+`(M - M_z) ψ`, where `M = lineMellin η φ` is the Mellin transform of the test on the line.
+Reconstruction: The paper does not state this; it is `outputProfile_fourier_of_integrable` read
+through Fourier inversion (`lineFrac_output_profile` at every order). -/
+theorem lineSob_output_profile {s : ℝ} (hI : (-0 : ℝ) ≤ 0) (hs : (0 : ℝ) ≤ s) (hs1 : 1 < s)
     (φ : BruhatCompactSupport C𝔽) (η : PontryaginDual C𝔽) (Mz : ℂ) {v : W(s)}
     {ψ : ℝ → ℂ} (hψ : FracAdmissible (sobM s) (sobD s) ψ) (hv : LineSobHasProfile s η v ψ) :
     LineSobHasProfile s η
       (hardySobolevTestAction μ𝔽 (continuousIdeleClassNorm F) (-0) 0 s hI hs φ v - Mz • v)
       (fun ξ ↦ (lineMellin η φ ξ - Mz) * ψ ξ) := by
-  obtain ⟨hm, hUi, hinv, -, -⟩ := lineSob_angularInvFourier_facts hs2 hψ
+  obtain ⟨hm, hUi, hinv, -, -⟩ := lineSob_angularInvFourier_facts hs1 hψ
   have hψi : Integrable ψ := by simpa using hψ.2.1 0 (Nat.zero_le _)
   have hc : 0 < (lineTwoScalar F : ℝ) := lineTwoScalar_pos
   set P := lineFourLogProfile F ψ with hP
@@ -1442,16 +1430,15 @@ theorem lineSob_output_profile {s : ℝ} (hI : (-0 : ℝ) ≤ 0) (hs : (0 : ℝ)
   rw [hy, hO]
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (chunk B3 of the backward direction of #7406 at every
-order `s > 1` other than `2`, the core estimate). There is `C₃`, depending on `s` and `N` only, with
-the following property. Let `u` be localized at `γ` with rate `θ ∈ (0, 1)` for `η`, and let `T` be a
+order `s > 1`, the core estimate). There is `C₃`, depending on `s` and `N` only, with the
+following property. Let `u` be localized at `γ` with rate `θ ∈ (0, 1)` for `η`, and let `T` be a
 continuous map that multiplies admissible profiles of `η` by a `C^{m+1}` function `μ` whose
 derivatives of order `≤ m + 1` satisfy `|μ^(i)(ξ)|² ≤ B (1 + |ξ - γ|)^{2N}` and
 `|μ^(i)(ξ)|² ≤ B'`. Then `‖T u‖² ≤ C₃ B (∑ (k + 2)^{2N} θ^k) ‖u‖²`.
 Reconstruction: The paper gives no estimate for the geometric component (p. 472); this is
 `lineFrac_apply_norm_sq_le_of_localized` at every order, with the multiplier bound
 `fracEnergy_mul_le_min`. -/
-theorem lineSob_apply_norm_sq_le_of_localized {s : ℝ} (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
-    (N : ℕ) :
+theorem lineSob_apply_norm_sq_le_of_localized {s : ℝ} (hs1 : 1 < s) (N : ℕ) :
     ∃ C₃ : ℝ, 0 ≤ C₃ ∧ ∀ {η : PontryaginDual C𝔽} {u : W(s)} {γ θ : ℝ}, 0 < θ → θ < 1 →
       LineSobLocalized s η u γ θ → ∀ (T : W(s) → W(s)), Continuous T → ∀ {μ : ℝ → ℂ},
       ContDiff ℝ (sobM s + 1) μ → ∀ {B B' : ℝ},
@@ -1460,7 +1447,7 @@ theorem lineSob_apply_norm_sq_le_of_localized {s : ℝ} (hs2 : 1 < (sobM s : ℝ
       (∀ ψ v, FracAdmissible (sobM s) (sobD s) ψ → LineSobHasProfile s η v ψ →
         LineSobHasProfile s η (T v) (fun ξ ↦ μ ξ * ψ ξ)) →
       ‖T u‖ ^ 2 ≤ C₃ * B * (∑' k : ℕ, ((k : ℝ) + 2) ^ (2 * N) * θ ^ k) * ‖u‖ ^ 2 := by
-  have hδ0 : 0 ≤ sobD s := sobD_nonneg (by linarith [one_lt_of_one_lt_sobM_add_two_mul_sobD hs2])
+  have hδ0 : 0 ≤ sobD s := sobD_nonneg (by linarith)
   have hδ1 : sobD s < 1 := sobD_lt_one s
   obtain ⟨C₃, hC₃, hG⟩ := fracEnergy_mul_le_min (m := sobM s) hδ0 hδ1 N
   refine ⟨C₃, hC₃, fun {η u γ θ} hθ0 hθ1 hloc T hTc μ hμC B B' hμ hμ' hT ↦ ?_⟩
@@ -1488,8 +1475,8 @@ theorem lineSob_apply_norm_sq_le_of_localized {s : ℝ} (hs2 : 1 < (sobM s : ℝ
       set ε := 1 / ((n : ℝ) + 1) with hε
       have hε0 : 0 ≤ ε := by positivity
       have hadm := fracAdmissible_mul hδ0 hδ1 hμC hμb (hψs n)
-      have hnormT := lineSob_profile_norm_sq hs2 hadm (hT _ _ (hψs n) (hvs n))
-      have hnormv := lineSob_profile_norm_sq hs2 (hψs n) (hvs n)
+      have hnormT := lineSob_profile_norm_sq hs1 hadm (hT _ _ (hψs n) (hvs n))
+      have hnormv := lineSob_profile_norm_sq hs1 (hψs n) (hvs n)
       have hE := (hG hμC hμ hμ' (hψs n)).trans (mul_le_mul' le_rfl
         (lineFrac_lintegral_min_weight_le_tails (m := sobM s) (δ := sobD s) (ψs n) γ B B' N K))
       have htfin (k : ℕ) : fracTail (sobM s) (sobD s) (ψs n) γ k ≠ ⊤ :=
@@ -1601,8 +1588,8 @@ theorem lineSob_functional_norm_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (
 
 set_option maxHeartbeats 400000 in
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (chunk B3 of the backward direction of #7406, the row
-bound, at every order `s > 1` other than `2`). For a localized lift `u` of a jet at `γ` of type `ω`,
-of every order, and a test whose Mellin transform of type `ω` decays like `K₀ (1 + |w| + κ)^{-N}` on
+bound, at every order `s > 1`). For a localized lift `u` of a jet at `γ` of type `ω`, of every
+order, and a test whose Mellin transform of type `ω` decays like `K₀ (1 + |w| + κ)^{-N}` on
 `|Re w| ≤ m + 1`, `m = sobM s`, the row `‖f_j ∘ q‖ ‖G A(φ) u‖` is at most
 `C_N K₀ (1 + |γ| + κ)^{-N} ‖u‖`, with `C_N` depending on `s`, `θ`, `N` and `F` only. As
 `lineFrac_row_le`: the projection `G` onto the theta subspace moves `A(φ) u` at most as far as
@@ -1612,8 +1599,7 @@ of every order, and a test whose Mellin transform of type `ω` decays like `K₀
 Reconstruction: The paper gives no estimate for the geometric component (p. 472); this is the
 row bound of the scope note for #7406 (chunk C6). -/
 theorem lineSob_row_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : ℝ) ≤ 0)
-    (hs : (0 : ℝ) ≤ s) (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s) {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1)
-    (N : ℕ) :
+    (hs : (0 : ℝ) ≤ s) (hs1 : 1 < s) {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (N : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : BruhatCompactSupport C𝔽)
       (χ : PontryaginDual C₁ → PontryaginDual C𝔽)
       (x : SpectralStripJetIndex χ a 0 s → spectralSobolevQuotient F a hI hs)
@@ -1634,7 +1620,7 @@ theorem lineSob_row_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
             ((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val)‖ ≤
         C * K₀ / (1 + |j.val.2.2.1| + κ) ^ N *
           ‖((globalThetaSobolev F a hI hs).quotientEquivOrthogonal (x j)).val‖ := by
-  obtain ⟨C₃, hC₃, hloc3⟩ := lineSob_apply_norm_sq_le_of_localized (F := F) hs2 N
+  obtain ⟨C₃, hC₃, hloc3⟩ := lineSob_apply_norm_sq_le_of_localized (F := F) hs1 N
   set S : ℝ := ∑' k : ℕ, ((k : ℝ) + 2) ^ (2 * N) * θ ^ k with hS
   have hS0 : 0 ≤ S := tsum_nonneg fun k ↦ by positivity
   set n := sobM s + 1 with hn
@@ -1674,7 +1660,7 @@ theorem lineSob_row_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
     exact_mod_cast hmC
   have hTb := hloc3 hθ0 hθ1 hloc T hTc hmC' hμ hBi' (fun ψ v hψ hv ↦ by
     rw [hTv, hMz, hA]
-    exact lineSob_output_profile hI hs hs2 φ (χ j.val.1) _ hψ hv)
+    exact lineSob_output_profile hI hs hs1 φ (χ j.val.1) _ hψ hv)
   rw [← hS] at hTb
   have hproj : ‖(globalThetaSobolev F a hI hs).starProjection (A u)‖ ≤ ‖T u‖ := by
     rw [hTv]
@@ -1706,7 +1692,7 @@ theorem lineSob_row_le (a : ℝ) {s : ℝ} (hα : (0 : ℝ) ≤ 0) (hI : (-0 : �
 
 end Row
 
-/-! ## B4: assembly at width zero and every order `s > 1` other than `2`, from localization -/
+/-! ## B4: assembly at width zero and every order `s > 2`, from localization -/
 
 section AssemblyLocalized
 
@@ -1753,18 +1739,18 @@ local notation "geometricBlock₀(" φ ", " χ ", " x ", " f ", " z ")" =>
 
 set_option maxHeartbeats 1000000 in
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the backward direction of #7406 at width zero and every
-order `s > 1` other than `2`, from the localization of the lifts). Let `χ` be a basepoint choice
-trivial on the image of a norm section `τ`, and suppose the zeros on the line `Re = a` are
-polynomially separated (`LinePolySep a χ`). If the lifts `S_a x_j` of all the basis vectors are
-localized at their ordinates with one rate `θ ∈ (0, 1)` (`LineSobLocalized`), then the finite sums
-of the blocks of the geometric kernel are bounded in trace norm, for every test. A zero keeps at
-most `⌈(s - 1)/2⌉` jets; each row is at most `O((1 + |γ| + κ)^{-N} h^{-E})`, `E = ⌈s⌉`
+order `s > 1`, from the localization of the lifts). Let `χ` be a basepoint choice trivial on the
+image of a norm section `τ`, and suppose the zeros on the line `Re = a` are polynomially
+separated (`LinePolySep a χ`). If the lifts `S_a x_j` of all the basis vectors are localized at
+their ordinates with one rate `θ ∈ (0, 1)` (`LineSobLocalized`), then the finite sums of the
+blocks of the geometric kernel are bounded in trace norm, for every test. A zero keeps at most
+`⌈(s - 1)/2⌉` jets; each row is at most `O((1 + |γ| + κ)^{-N} h^{-E})`, `E = ⌈s⌉`
 (`lineSob_row_le`, `lineSob_lift_norm_sq_le`, `‖u‖² = O(h^{1-s}) = O(h^{-2E})`), the separation
 makes `h⁻¹` polynomial in `1 + |γ| + κ`, and `lineFour_summable_of_decay` sums the rows.
 Reconstruction: The paper gives no estimate for the geometric component (p. 472). This is
 `lineFrac_blocks_bddAbove_of_localized` at every order (chunk C7 of the scope note); the
 localization hypothesis is proved in `lineSob_localized`. -/
-theorem lineSob_blocks_bddAbove_of_localized (hs2 : 1 < (sobM s : ℝ) + 2 * sobD s)
+theorem lineSob_blocks_bddAbove_of_localized
     (φ : BruhatCompactSupport C𝔽)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (τ : ℝ≥0ˣ →ₜ* C𝔽) (hτ : Function.RightInverse τ (ideleClassNorm F))
@@ -1786,8 +1772,8 @@ theorem lineSob_blocks_bddAbove_of_localized (hs2 : 1 < (sobM s : ℝ) + 2 * sob
     have := Nat.le_ceil s
     linarith
   set P : ℕ := ⌈(s - 1) / 2⌉₊ with hP
-  obtain ⟨Cb, hCb0, hCb⟩ := lineSob_lift_norm_sq_le a hα hI hs₀ hs2 χ hχ x f hb
-  obtain ⟨Cr, hCr0, hCr⟩ := lineSob_row_le (F := F) a hα hI hs₀ hs2 hθ0 hθ1 (d + 4 + E * N₁)
+  obtain ⟨Cb, hCb0, hCb⟩ := lineSob_lift_norm_sq_le a hα hI hs₀ hs χ hχ x f hb
+  obtain ⟨Cr, hCr0, hCr⟩ := lineSob_row_le (F := F) a hα hI hs₀ hs hθ0 hθ1 (d + 4 + E * N₁)
   obtain ⟨K₀, hK₀⟩ := hκdecay ((sobM s : ℝ) + 1) (d + 4 + E * N₁)
   have hK₀0 : 0 ≤ K₀ := (mul_nonneg (pow_nonneg (by linarith [hκ0 (χ 1), norm_nonneg (0 : ℂ)]) _)
     (norm_nonneg _)).trans (hK₀ (χ 1) (hχτ 1) 0 (by simp; positivity))
@@ -1969,8 +1955,8 @@ local notation "Sₐ(" v ")" => ((Θ₀).quotientEquivOrthogonal v).val
 local notation "Aφ(" φ ")" => hardySobolevTestAction (ideleClassTamagawaMeasure F)
   (continuousIdeleClassNorm F) (-α) α s hI hs₀ φ
 local notation "Gₐ" => geometricProjection (F := F) a hα hs₀
-local notation "order(" χ ", " a ", " z ")" => meromorphicOrderAt (continuedCompletedHeckeL (χ (z).1))
-  (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
+local notation "order(" χ ", " a ", " z ")" => meromorphicOrderAt (continuedCompletedHeckeL (χ
+(z).1))   (((a + (z).2.1 : ℝ) : ℂ) + ((z).2.2 : ℂ) * Complex.I)
 local notation "zeros(" χ ", " a ", " α ")" => {z : PontryaginDual C₁ × ℝ × ℝ //
   z.2.1 ∈ Icc (-α) α ∧ 0 < order(χ, a, z)}
 local notation "jetCount(" χ ", " z ")" =>
@@ -1991,10 +1977,10 @@ local notation "blocksBdd(" φ ", " χ ", " x ", " f ")" =>
     traceNorm (∑ z ∈ K, geometricBlock(φ, χ, x, f, z)))
 
 /-- Paper: Theorem 10.4.3.5(2), p. 472 (the backward direction of #7406 at width zero and every
-order `s > 1` other than `2`, target (c) of the scope note). Write `s/2 = m + δ` with `m = ⌊s/2⌋`,
-`0 ≤ δ < 1`. Polynomial separation of the zeros on the line (`LinePolySep`) proves the open
-statement for every test and every Markushevich basis realizing the strip jets: the finite sums of
-the blocks of the geometric kernel are bounded in trace norm. The proof is that of
+order `s > 1` other than `2`, target (c) of the scope note). Write `s/2 = m + δ` with
+`m = ⌊s/2⌋`, `0 ≤ δ < 1`. Polynomial separation of the zeros on the line (`LinePolySep`) proves the
+open statement for every test and every Markushevich basis realizing the strip jets: the finite sums
+of the blocks of the geometric kernel are bounded in trace norm. The proof is that of
 `lineFrac_blocks_bddAbove_of_linePolySep` with `fracEnergy m δ`, jets of every order
 `k < ⌈(s - 1)/2⌉` (the cut-offs keep them, since the retained orders at a zero form an initial
 segment), the bump competitor `h^p (iu)^p/p! β(u)` for a jet of order `p` (energy
@@ -2004,8 +1990,8 @@ segment), the bump competitor `h^p (iu)^p/p! β(u)` for a jet of order `p` (ener
 (`s = 4`) and `lineFrac_blocks_bddAbove_of_linePolySep` (`2 < s ≤ 3`).
 Reconstruction: The paper gives no estimate for the geometric component (p. 472). The
 hypotheses and the conclusion are those of `Isolated.spectralStripGeometricKernel_blocks_bddAbove`,
-in the same notation, with `α = 0`, `s > 1` other than `2`, a norm section `τ` on whose image `χ` is
-trivial, and `LinePolySep a χ` (`Sec4b_LineSeparation`) added. -/
+in the same notation, with `α = 0`, `s > 1` other than `2`, a norm section `τ` on whose image
+`χ` is trivial, and `LinePolySep a χ` (`Sec4b_LineSeparation`) added. -/
 theorem lineSob_blocks_bddAbove_of_linePolySep (ha : 0 < a) (φ : BruhatCompactSupport C𝔽)
     (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
     (τ : ℝ≥0ˣ →ₜ* C𝔽) (hτ : RightInverse τ (ideleClassNorm F))
@@ -2019,7 +2005,7 @@ theorem lineSob_blocks_bddAbove_of_linePolySep (ha : 0 < a) (φ : BruhatCompactS
   subst hline
   obtain ⟨θ, hθ0, hθ1, hloc⟩ := lineSob_localized a hα ((neg_nonpos.mpr hα).trans hα)
     (zero_le_one.trans hs.le) hs2 χ hχ x f hb
-  exact lineSob_blocks_bddAbove_of_localized a hα hs hs2 φ χ hχ τ hτ hχτ x f hb hsep hθ0 hθ1 hloc
+  exact lineSob_blocks_bddAbove_of_localized a hα hs φ χ hχ τ hτ hχτ x f hb hsep hθ0 hθ1 hloc
 
 /- Consistency checks: at `s = 4` the conclusion `blocksBdd` of
 `lineSob_blocks_bddAbove_of_linePolySep` is the conclusion of
