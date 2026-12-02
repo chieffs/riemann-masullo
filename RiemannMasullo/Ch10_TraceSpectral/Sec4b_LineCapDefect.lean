@@ -694,7 +694,8 @@ private theorem lineCap_profVec {s : ℝ} (hs3 : 3 < s) (hs5 : s ≤ 5) (θ : Po
     simp_rw [hpt]
     exact (lineCap_integrable_scale hε hη hGi).const_mul _
   have hadm := lineCapProf_fracAdmissible (by linarith) hε hη hW hint
-  obtain ⟨X, hX⟩ := lineSob_exists_profile (F := F) (by linarith) θ hadm
+  obtain ⟨X, hX⟩ := lineSob_exists_profile (F := F) (one_lt_sobM_add_two_mul_sobD (by linarith)) θ
+      hadm
   refine ⟨X, hX, hadm, ?_⟩
   have hm : Measurable (lineFourLogProfile F (lineCapProf κ W ε γ η)) :=
     measurable_const.mul
@@ -735,7 +736,8 @@ private theorem lineCap_profVec_coord (χ : PontryaginDual C₁ → PontryaginDu
     by_contra h
     have : (2 : ℝ) ≤ l.val.2.2.2 := by exact_mod_cast (show 2 ≤ l.val.2.2.2 by omega)
     linarith
-  have hcoord := lineSob_coord a hα hI hs₀ (by linarith) χ hχ f hb.2 l hadm hX
+  have hcoord := lineSob_coord a hα hI hs₀ (one_lt_sobM_add_two_mul_sobD (by linarith)) χ hχ f hb.2
+      l hadm hX
   by_cases hω : l.val.1 = ω
   · rw [ite_eq_left hω, hcoord, ite_eq_left hω]
     have hder (t : ℝ) : deriv (lineCapProf κ W ε γ η) t =

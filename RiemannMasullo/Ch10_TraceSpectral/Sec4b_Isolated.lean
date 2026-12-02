@@ -2422,9 +2422,9 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_sob_iff_linePolySep_ra
   ⟨⟨spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect a hα hs
       χ hχ x f hb hline hs3 hs5 hdef,
     fun hsep ψ ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
-      (by linarith) hsep⟩,
+      (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep⟩,
   ⟨fun hsep x' f' hb' ψ ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x' f'
-      hb' hline (by linarith) hsep,
+      hb' hline (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep,
     fun h ↦ spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect
       a hα hs χ hχ x f hb hline hs3 hs5 hdef (h x f hb)⟩⟩
 
@@ -2456,7 +2456,7 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect (ha : 0 < 
         (f : jets(χ) → StrongDual ℂ H(a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
       LinePolySep a χ := by
   refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
-    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+    hχ τ hτ hχτ x f hb hline (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep⟩
   obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
     (zero_le_one.trans hs.le)
   exact spectralStripGeometricKernel_blocks_bddAbove_line_sob_linePolySep_rat_of_hermiteDefect a hα
@@ -2607,7 +2607,7 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect (ha : 0 < a)
         (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
       LinePolySep a χ := by
   refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
-    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+    hχ τ hτ hχτ x f hb hline (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep⟩
   obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
     (zero_le_one.trans hs.le)
   exact linePolySep_of_blocks_bddAbove_line_sob_of_basepoint a hα hs χ hχ x f ⟨hb, hD⟩ hline hs3
@@ -2747,7 +2747,7 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_between (hline : α = 
             ∂ideleClassTamagawaMeasure F) ≠ 0) →
           c ≤ |p'.2 - p.2| * (1 + |p.2| + heckeArchSize (χ p.1)) ^ N) :=
   ⟨fun hsep ψ ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
-      (by linarith) hsep,
+      (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep,
     fun hbdd ↦ ⟨fun ω ↦ spectralStripGeometricKernel_blocks_bddAbove_line_typeSep a hα hs ha χ eχ e
         x f hχ he horder hb hline hs3 hbdd ω,
       fun φ₀ hfin ↦ spectralStripGeometricKernel_blocks_bddAbove_line_polySep_of_finite a hα hs ha
@@ -2835,7 +2835,7 @@ theorem spectralStripGeometricKernel_blocks_bddAbove_line_between_rat (hline : �
             ∂ideleClassTamagawaMeasure ℚ) ≠ 0) →
           c ≤ |p'.2 - p.2| * (1 + |p.2| + heckeArchSize (χ p.1)) ^ N) :=
   ⟨fun hsep ψ ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha ψ χ hχ τ hτ hχτ x f hb hline
-      (by linarith) hsep,
+      (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep,
     fun hbdd φ₀ ↦ spectralStripGeometricKernel_blocks_bddAbove_line_polySep_rat a hα hs ha χ eχ e x
       f hχ he horder hb hline hs3 hbdd φ₀⟩
 
@@ -2926,7 +2926,7 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_rat_of_hermiteDefect_high (ha :
         (f : jets(χ) → StrongDual ℂ H(a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
       LinePolySep a χ := by
   refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
-    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+    hχ τ hτ hχτ x f hb hline (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep⟩
   obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
     (zero_le_one.trans hs.le)
   exact linePolySep_of_blocks_bddAbove_line_sob_of_finite_high a hα hs χ hχ x f ⟨hb, hD⟩ hline
@@ -3035,7 +3035,7 @@ theorem blocks_bddAbove_line_sob_iff_linePolySep_of_hermiteDefect_high (ha : 0 <
         (f : jets(χ) → StrongDual ℂ H(F, a, hα, hs)), Bases(χ, x, f) → blocksBdd(φ, χ, x, f)) ↔
       LinePolySep a χ := by
   refine ⟨fun h ↦ ?_, fun hsep φ x f hb ↦ lineSob_blocks_bddAbove_of_linePolySep a hα hs ha φ χ
-    hχ τ hτ hχτ x f hb hline (by linarith) hsep⟩
+    hχ τ hτ hχτ x f hb hline (one_lt_sobM_add_two_mul_sobD (by linarith)) hsep⟩
   obtain ⟨-, x, f, hb, hD⟩ := spectralStripMarkushevichBasis (a := a) χ hχ hα
     (zero_le_one.trans hs.le)
   exact linePolySep_of_blocks_bddAbove_line_sob_of_basepoint_high a hα hs χ hχ x f ⟨hb, hD⟩ hline
