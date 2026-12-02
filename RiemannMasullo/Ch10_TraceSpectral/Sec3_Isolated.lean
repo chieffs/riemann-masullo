@@ -10,6 +10,8 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import RiemannMasullo.ForMathlib.Analysis.Distribution.SchwartzSpace.ModulatedBound
 import RiemannMasullo.Ch04_PeriodicSchauderBases.Sec5
 public import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSepTypes
+import RiemannMasullo.Ch10_TraceSpectral.Sec4b_LineSobSufficient
+import RiemannMasullo.Ch10_TraceSpectral.Sec3_TraceClass
 
 /-! # The block series of Theorem 10.3.2.1(1): a sufficient majorant and a necessary separation
 
@@ -1514,6 +1516,253 @@ theorem spectralStripConvolution_compact_block_series_forces_linePolySep (hα0 :
   obtain ⟨c, hc, N, hN⟩ :=
     linePolySep_test_of_forall_spacing_of_basepoint a hχ hβpos (fun _ _ ↦ True) hsp φ₀
   exact ⟨c, hc, N, fun p p' h1 h2 h3 h4 h5 ↦ hN p p' h1 h2 h3 h4 trivial h5⟩
+
+set_option maxHeartbeats 1000000 in
+include hs in
+/-- Paper: Theorem 10.3.2.1(1), pp. 453–455. The converse of
+`spectralStripConvolution_compact_block_series_forces_linePolySep` at Sobolev order `s > 2`:
+polynomial separation of the zeros on the line (`LinePolySep a χ`, `Sec4b_LineSeparation`)
+gives the conclusion of the recorded gap `spectralStripConvolution_traceCauchy_compact_block_series`
+of `Sec3` (#7241) at width zero, for every test and after inserting any bounded operator, compact
+or not. The majorant of `spectralStripConvolution_block_series_of_summable_jetNorms` is summable.
+The Mellin transform of the test on the circles around the zeros decays faster than any power of
+`1 + κ + |γ|` (`exists_spectralLevel`). The jet functionals are bounded uniformly
+(`lineSob_functional_norm_le`). The bump competitor bounds each biorthogonal vector by
+`h^{(1-s)/2}`, where `h` is the distance to the nearest other zero of the same type
+(`lineSob_lift_norm_sq_le`), and polynomial separation makes `h⁻¹` polynomial in `1 + κ + |γ|`.
+The zero counts then sum the majorant (`lineFour_summable_of_decay`). The proof is that of
+`lineSob_blocks_bddAbove_of_localized` (#7406) without the geometric projection, so no
+localization of the lifts is needed.
+Reconstruction: The paper does not state this. It compares the gap of #7241 with the named
+statement S₁ of #7406; with `spectralStripConvolution_compact_block_series_forces_linePolySep`
+the two are equivalent at width zero and `s > 2` for a basepoint choice trivial on the image of a
+norm section. -/
+theorem spectralStripConvolution_compact_block_series_of_linePolySep (hα0 : α = 0) (hs2 : 2 < s)
+    (χ : PontryaginDual C₁ → PontryaginDual C𝔽) (hχ : IsSpectralBasepointChoice χ)
+    (τ : ℝ≥0ˣ →ₜ* C𝔽) (hτ : Function.RightInverse τ (ideleClassNorm F))
+    (hχτ : ∀ ω (t : ℝ≥0ˣ), χ ω (τ t) = 1)
+    (x : J(χ) → Q(a, hStrip(hα), hs₀(hs))) (Λ : J(χ) → StrongDual ℂ Q(a, hStrip(hα), hs₀(hs)))
+    (hb : IsSpectralMarkushevichBasis x Λ)
+    (hj : ∀ j, D (Λ j) = (spectralStripJet_memLp χ hα hs₀(hs) j).toLp (raw(χ, j)))
+    (hsep : LinePolySep a χ) (φ : BruhatCompactSupport C𝔽)
+    (U : Q(a, hStrip(hα), hs₀(hs)) →L[ℂ] Q(a, hStrip(hα), hs₀(hs))) :
+    Summable (fun z : Z(χ, α) ↦ ∑ m : Fin (N(χ, α, s, z)), Λ (jet(z, m))
+      (spectralConvolution (F := F) a hStrip(hα) hs₀(hs) φ (U (x (jet(z, m)))))) := by
+  classical
+  subst hα0
+  set Θ := globalThetaSobolev F a hStrip(hα) hs₀(hs) with hΘ
+  -- The isometric section of the quotient, and the norms of functionals.
+  have hsec (v : Q(a, hStrip(hα), hs₀(hs))) : Θ.mkQL ((Θ.quotientEquivOrthogonal v).val) = v :=
+    (Θ.quotientEquivOrthogonal_symm_eq_mk _ (Θ.quotientEquivOrthogonal v).property).symm.trans
+      (Θ.quotientEquivOrthogonal.symm_apply_apply v)
+  have hnormS (v : Q(a, hStrip(hα), hs₀(hs))) : ‖(Θ.quotientEquivOrthogonal v).val‖ = ‖v‖ :=
+    Θ.quotientEquivOrthogonal.norm_map v
+  have hΛop (L : StrongDual ℂ Q(a, hStrip(hα), hs₀(hs))) : ‖L‖ ≤ ‖L.comp Θ.mkQL‖ :=
+    L.opNorm_le_bound (norm_nonneg _) fun v ↦ by
+      calc ‖L v‖ = ‖(L.comp Θ.mkQL) ((Θ.quotientEquivOrthogonal v).val)‖ := by
+            rw [ContinuousLinearMap.comp_apply, hsec]
+        _ ≤ ‖L.comp Θ.mkQL‖ * ‖(Θ.quotientEquivOrthogonal v).val‖ := ContinuousLinearMap.le_opNorm _ _
+        _ = ‖L.comp Θ.mkQL‖ * ‖v‖ := by rw [hnormS]
+  -- The constants.
+  set R : ℝ := 2 * Real.exp ((4 * 0 + s) / 2) with hR
+  have hR0 : 0 < R := by positivity
+  obtain ⟨κ, hκ0, hκpar, ⟨Cc, d, hcount⟩, hκdecay⟩ := exists_spectralLevel τ hτ φ
+  obtain ⟨csep, hcsep, N₁, hN₁⟩ := hsep φ
+  set E : ℕ := ⌈s⌉₊ with hE
+  have hsE : s - 1 ≤ (E : ℝ) := by
+    have := Nat.le_ceil s
+    linarith
+  set P : ℕ := ⌈(s - 1) / 2⌉₊ with hP
+  set n : ℕ := d + 4 + E * N₁ with hn
+  obtain ⟨Cb, hCb0, hCb⟩ := lineSob_lift_norm_sq_le a hα hStrip(hα) hs₀(hs) hs2 χ hχ x Λ ⟨hb, hj⟩
+  obtain ⟨K₀, hK₀⟩ := hκdecay R n
+  have hK₀0 : 0 ≤ K₀ := (mul_nonneg (pow_nonneg (by linarith [hκ0 (χ 1), norm_nonneg (0 : ℂ)]) _)
+    (norm_nonneg _)).trans (hK₀ (χ 1) (hχτ 1) 0 (by simp; positivity))
+  let CΛ : ℝ := ∑ k ∈ Finset.range P, Real.sqrt ((lineTwoScalar F : ℝ) *
+    ∫ t : ℝ, t ^ (2 * k) * ((1 + t ^ 2) ^ (s / 2))⁻¹)
+  have hCΛ0 : 0 ≤ CΛ := Finset.sum_nonneg fun _ _ ↦ Real.sqrt_nonneg _
+  obtain ⟨Bp, hBp⟩ : ∃ Bp : ℝ, Bp = 2 * (Fintype.card (InfinitePlace F) : ℝ) + 1 := ⟨_, rfl⟩
+  have hBp1 : 1 ≤ Bp := by
+    rw [hBp]; linarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ Fintype.card (InfinitePlace F))]
+  obtain ⟨c₀, hc₀⟩ : ∃ c₀ : ℝ, c₀ = csep / Bp ^ N₁ := ⟨_, rfl⟩
+  have hc₀0 : 0 < c₀ := hc₀ ▸ div_pos hcsep (pow_pos (by linarith) _)
+  have hz0 (z : Z(χ, (0 : ℝ))) : z.val.2.1 = 0 := by
+    have h := z.property.1
+    rw [mem_Icc] at h
+    linarith [h.1, h.2]
+  have hcountP (z : Z(χ, (0 : ℝ))) : N(χ, (0 : ℝ), s, z) ≤ P := by
+    rw [spectralStripMultiplicity_boundary (le_refl (0 : ℝ)) (Or.inr (hz0 z)),
+      spectralBoundaryMultiplicity]
+    exact Nat.min_le_right _ _
+  -- The jet functionals are bounded uniformly.
+  have hΛle (z : Z(χ, (0 : ℝ))) (m : Fin (N(χ, (0 : ℝ), s, z))) : ‖Λ (jet(z, m))‖ ≤ CΛ := by
+    refine (hΛop _).trans ((lineSob_functional_norm_le a hα hStrip(hα) hs₀(hs) χ (jet(z, m))
+      (Λ (jet(z, m))) (hj (jet(z, m)))).trans ?_)
+    exact Finset.single_le_sum (f := fun k : ℕ ↦ Real.sqrt ((lineTwoScalar F : ℝ) *
+      ∫ t : ℝ, t ^ (2 * k) * ((1 + t ^ 2) ^ (s / 2))⁻¹)) (fun _ _ ↦ Real.sqrt_nonneg _)
+      (Finset.mem_range.mpr (m.isLt.trans_le (hcountP z)))
+  -- The biorthogonal vectors, from the separation.
+  have hxle (z : Z(χ, (0 : ℝ))) (m : Fin (N(χ, (0 : ℝ), s, z)))
+      (hseen : ∃ w : ℂ, (∫ g : C𝔽, φ.val g * ideleClassNormTwist (χ z.val.1) w g ∂μ𝔽) ≠ 0)
+      (Y : ℝ) (hYdef : Y = 1 + κ (χ z.val.1) + |z.val.2.2|) :
+      ‖x (jet(z, m))‖ ≤ Real.sqrt Cb * ((1 + 1 / c₀) * Y ^ N₁) ^ E := by
+    have hY : 1 ≤ Y := by rw [hYdef]; linarith [hκ0 (χ z.val.1), abs_nonneg z.val.2.2]
+    have hY0 : 0 < Y := by linarith
+    obtain ⟨h, hh⟩ : ∃ h : ℝ, h = min 1 (c₀ / Y ^ N₁) := ⟨_, rfl⟩
+    have hh0 : 0 < h := hh ▸ lt_min one_pos (div_pos hc₀0 (pow_pos hY0 _))
+    have hh1 : h ≤ 1 := hh ▸ min_le_left _ _
+    have hsepj : ∀ l : SpectralStripJetIndex (F := F) χ a 0 s, l.val.1 = z.val.1 →
+        l.val.2.2.1 ≠ z.val.2.2 → h ≤ |l.val.2.2.1 - z.val.2.2| := by
+      intro l hl hlγ
+      obtain ⟨hl0, -⟩ := lineSob_jetIndex_data χ l
+      have hlz : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ l.val.1))
+          (((a + l.val.2.1 : ℝ) : ℂ) + (l.val.2.2.1 : ℂ) * Complex.I) :=
+        (l.mem_strip_order_pos (le_refl (0 : ℝ))).2
+      rw [hl0, add_zero] at hlz
+      have hzz : 0 < meromorphicOrderAt (continuedCompletedHeckeL (χ z.val.1))
+          (((a + z.val.2.1 : ℝ) : ℂ) + (z.val.2.2 : ℂ) * Complex.I) := z.property.2
+      rw [hz0 z, add_zero] at hzz
+      have hne : (l.val.1, l.val.2.2.1) ≠ (z.val.1, z.val.2.2) := fun h ↦ hlγ (by
+        have := congrArg Prod.snd h
+        exact this)
+      have key := hN₁ (z.val.1, z.val.2.2) (l.val.1, l.val.2.2.1) hl hne hzz hlz hseen
+      have harch := heckeArchSize_le_spectralLevel (χ z.val.1) (hκpar (χ z.val.1) (hχτ z.val.1))
+      have hQ : 1 + |z.val.2.2| + heckeArchSize (χ z.val.1) ≤ Bp * Y := by
+        rw [hBp, hYdef]
+        nlinarith [hκ0 (χ z.val.1), abs_nonneg z.val.2.2,
+          (Nat.cast_nonneg _ : (0 : ℝ) ≤ Fintype.card (InfinitePlace F))]
+      have hQ0 : 0 ≤ 1 + |z.val.2.2| + heckeArchSize (χ z.val.1) := by
+        have : 0 ≤ heckeArchSize (χ z.val.1) := heckeArchSize_nonneg _
+        positivity
+      have hpow : (1 + |z.val.2.2| + heckeArchSize (χ z.val.1)) ^ N₁ ≤ Bp ^ N₁ * Y ^ N₁ := by
+        rw [← mul_pow]; exact pow_le_pow_left₀ hQ0 hQ _
+      have hdist : c₀ / Y ^ N₁ ≤ |l.val.2.2.1 - z.val.2.2| := by
+        rw [hc₀, div_div, div_le_iff₀ (by positivity)]
+        calc csep ≤ |l.val.2.2.1 - z.val.2.2| *
+              (1 + |z.val.2.2| + heckeArchSize (χ z.val.1)) ^ N₁ := key
+          _ ≤ |l.val.2.2.1 - z.val.2.2| * (Bp ^ N₁ * Y ^ N₁) :=
+              mul_le_mul_of_nonneg_left hpow (abs_nonneg _)
+      exact hh ▸ (min_le_right _ _).trans hdist
+    have hlift := hCb (jet(z, m)) h hh0 hh1 hsepj
+    have hinvh : 1 / h ≤ (1 + 1 / c₀) * Y ^ N₁ := by
+      have hYN : 1 ≤ Y ^ N₁ := one_le_pow₀ hY
+      rcases le_total 1 (c₀ / Y ^ N₁) with hle | hle
+      · rw [hh, min_eq_left hle, div_one]
+        nlinarith [div_pos one_pos hc₀0]
+      · rw [hh, min_eq_right hle, one_div_div, div_eq_mul_inv, mul_comm]
+        calc (c₀)⁻¹ * Y ^ N₁ ≤ (1 + 1 / c₀) * Y ^ N₁ := by
+              gcongr; rw [one_div]; linarith
+          _ = _ := rfl
+    have hinvh1 : 1 ≤ 1 / h := by rw [le_div_iff₀ hh0, one_mul]; exact hh1
+    have h2 : h ^ (E : ℝ) ≤ h ^ (s - 1) := Real.rpow_le_rpow_of_exponent_ge hh0 hh1 hsE
+    have h4 : Cb / h ^ (s - 1) ≤ Cb * ((1 / h) ^ E) ^ 2 := by
+      have h3 : Cb / h ^ (s - 1) ≤ Cb * (1 / h) ^ E := by
+        rw [div_eq_mul_one_div, one_div_pow]
+        refine mul_le_mul_of_nonneg_left ?_ hCb0
+        refine one_div_le_one_div_of_le (by positivity) ?_
+        rw [← Real.rpow_natCast]
+        exact h2
+      refine h3.trans (mul_le_mul_of_nonneg_left ?_ hCb0)
+      have : 1 ≤ (1 / h) ^ E := one_le_pow₀ hinvh1
+      nlinarith
+    have h5 : Cb * ((1 / h) ^ E) ^ 2 ≤ Cb * (((1 + 1 / c₀) * Y ^ N₁) ^ E) ^ 2 :=
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
+        (pow_le_pow_left₀ (by positivity) hinvh E) 2) hCb0
+    have h6 : ‖(Θ.quotientEquivOrthogonal (x (jet(z, m)))).val‖ ^ 2 ≤
+        (Real.sqrt Cb * ((1 + 1 / c₀) * Y ^ N₁) ^ E) ^ 2 := by
+      refine hlift.trans (h4.trans (h5.trans (le_of_eq ?_)))
+      rw [mul_pow (Real.sqrt Cb), Real.sq_sqrt hCb0]
+    rw [← hnormS]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp h6
+  -- The majorant.
+  let M : Z(χ, (0 : ℝ)) → ℝ := fun z ↦
+    if ∃ w : ℂ, (∫ g : C𝔽, φ.val g * ideleClassNormTwist (χ z.val.1) w g ∂μ𝔽) ≠ 0
+    then K₀ * (1 + R) ^ n / (1 + κ (χ z.val.1) + |z.val.2.2|) ^ n else 0
+  have hY1 (z : Z(χ, (0 : ℝ))) : 1 ≤ 1 + κ (χ z.val.1) + |z.val.2.2| := by
+    linarith [hκ0 (χ z.val.1), abs_nonneg z.val.2.2]
+  have hM0 (z : Z(χ, (0 : ℝ))) : 0 ≤ M z := by
+    simp only [M]
+    split_ifs
+    · exact div_nonneg (by positivity) (pow_nonneg (by linarith [hY1 z]) _)
+    · exact le_rfl
+  refine spectralStripConvolution_block_series_of_summable_jetNorms a hα hs χ x Λ hj φ M hM0
+    (fun z w hw ↦ ?_) ?_ U
+  · -- The Mellin transform on the circle around the zero.
+    simp only [M]
+    split_ifs with hseen
+    · have hc : ‖w - shift(z.val.2.1, z.val.2.2)‖ = R := by
+        rw [← dist_eq_norm]; exact hw
+      have hre : |w.re| ≤ R := by
+        have h1 := Complex.abs_re_le_norm (w - shift(z.val.2.1, z.val.2.2))
+        rw [hc, Complex.sub_re] at h1
+        simpa [hz0 z] using h1
+      have hK := hK₀ (χ z.val.1) (hχτ z.val.1) w hre
+      have him : |z.val.2.2| ≤ ‖w‖ + R := by
+        have h1 := Complex.abs_im_le_norm (shift(z.val.2.1, z.val.2.2))
+        have h2 : ‖shift(z.val.2.1, z.val.2.2)‖ ≤ ‖w‖ + ‖w - shift(z.val.2.1, z.val.2.2)‖ := by
+          have := norm_sub_le w (w - shift(z.val.2.1, z.val.2.2))
+          simpa using this
+        rw [hc] at h2
+        have h3 : (shift(z.val.2.1, z.val.2.2)).im = z.val.2.2 := by simp
+        rw [h3] at h1
+        linarith
+      have hYle : 1 + κ (χ z.val.1) + |z.val.2.2| ≤ (1 + R) * (1 + ‖w‖ + κ (χ z.val.1)) := by
+        nlinarith [hκ0 (χ z.val.1), norm_nonneg w]
+      have hpos : 0 < (1 + κ (χ z.val.1) + |z.val.2.2|) ^ n := pow_pos (by linarith [hY1 z]) _
+      rw [le_div_iff₀ hpos]
+      calc ‖∫ g : C𝔽, φ.val g * ideleClassNormTwist (χ z.val.1) w g ∂μ𝔽‖ *
+            (1 + κ (χ z.val.1) + |z.val.2.2|) ^ n
+          ≤ ‖∫ g : C𝔽, φ.val g * ideleClassNormTwist (χ z.val.1) w g ∂μ𝔽‖ *
+            ((1 + R) ^ n * (1 + ‖w‖ + κ (χ z.val.1)) ^ n) := by
+            rw [← mul_pow]
+            exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith [hY1 z]) hYle n)
+              (norm_nonneg _)
+        _ = (1 + R) ^ n * ((1 + ‖w‖ + κ (χ z.val.1)) ^ n *
+            ‖∫ g : C𝔽, φ.val g * ideleClassNormTwist (χ z.val.1) w g ∂μ𝔽‖) := by ring
+        _ ≤ (1 + R) ^ n * K₀ := mul_le_mul_of_nonneg_left hK (by positivity)
+        _ = K₀ * (1 + R) ^ n := by ring
+    · push Not at hseen
+      rw [hseen w, norm_zero]
+  · -- The sum over the zeros.
+    set Dc : ℝ := K₀ * (1 + R) ^ n * (P * (CΛ * (Real.sqrt Cb * (1 + 1 / c₀) ^ E))) with hDc
+    have hDc0 : 0 ≤ Dc := by rw [hDc]; positivity
+    refine lineFour_summable_of_decay a 0 φ χ hχ τ hτ hχτ κ hκ0 hκpar Cc d hcount _ Dc hDc0
+      (fun z ↦ mul_nonneg (hM0 z) (Finset.sum_nonneg fun _ _ ↦ by positivity))
+      (fun z hz ↦ ?_) (fun z ↦ ?_)
+    · have : M z = 0 := by
+        simp only [M]
+        split_ifs with hs'
+        · exact absurd hs' (by push Not; exact hz)
+        · rfl
+      change M z * _ = 0
+      rw [this, zero_mul]
+    · obtain ⟨Y, hYdef⟩ : ∃ Y, Y = 1 + κ (χ z.val.1) + |z.val.2.2| := ⟨_, rfl⟩
+      have hY : 1 ≤ Y := hYdef ▸ hY1 z
+      have hY0 : 0 < Y := by linarith
+      simp only [M]
+      rw [← hYdef]
+      split_ifs with hseen
+      · have hsum : ∑ m : Fin (N(χ, (0 : ℝ), s, z)), ‖Λ (jet(z, m))‖ * ‖x (jet(z, m))‖ ≤
+            P * (CΛ * (Real.sqrt Cb * ((1 + 1 / c₀) * Y ^ N₁) ^ E)) := by
+          calc ∑ m : Fin (N(χ, (0 : ℝ), s, z)), ‖Λ (jet(z, m))‖ * ‖x (jet(z, m))‖
+              ≤ ∑ _m : Fin (N(χ, (0 : ℝ), s, z)), CΛ * (Real.sqrt Cb * ((1 + 1 / c₀) * Y ^ N₁) ^ E) :=
+                Finset.sum_le_sum fun m _ ↦ mul_le_mul (hΛle z m) (hxle z m hseen Y hYdef)
+                  (norm_nonneg _) hCΛ0
+            _ = (N(χ, (0 : ℝ), s, z) : ℝ) * (CΛ * (Real.sqrt Cb * ((1 + 1 / c₀) * Y ^ N₁) ^ E)) := by
+                rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+            _ ≤ _ := mul_le_mul_of_nonneg_right (by exact_mod_cast hcountP z) (by positivity)
+        have hYn : Y ^ n = Y ^ (d + 4) * (Y ^ N₁) ^ E := by
+          rw [hn, pow_add, ← pow_mul, mul_comm N₁ E]
+        calc K₀ * (1 + R) ^ n / Y ^ n *
+              ∑ m : Fin (N(χ, (0 : ℝ), s, z)), ‖Λ (jet(z, m))‖ * ‖x (jet(z, m))‖
+            ≤ K₀ * (1 + R) ^ n / Y ^ n *
+              (P * (CΛ * (Real.sqrt Cb * ((1 + 1 / c₀) * Y ^ N₁) ^ E))) :=
+              mul_le_mul_of_nonneg_left hsum (div_nonneg (by positivity) (by positivity))
+          _ = Dc / Y ^ (d + 4) := by
+              rw [hDc, hYn, mul_pow]
+              field_simp
+      · rw [zero_mul]
+        exact div_nonneg hDc0 (pow_nonneg hY0.le _)
 
 end GramSpacing
 
